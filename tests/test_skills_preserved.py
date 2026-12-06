@@ -1,10 +1,11 @@
 """Byte-level preservation of the vendored skills.
 
-`tests/fixtures/skills-manifest.json` was generated from the TypeScript-era
-commit (`eae7990`), before the Python port, by `scripts/skills_manifest.py`.
-Comparing the served catalog against it proves the port moved the 109 files
-without editing one byte: an edit here is a vendoring change, which needs a
-`VENDOR.md` note and a regenerated manifest.
+`tests/fixtures/skills-manifest.json` is generated from a commit of this
+repository with `scripts/skills_manifest.py`, and covers every published file:
+the ones moved from the TypeScript era and the ones added since. Comparing the
+served catalog against it proves that a change to a published byte was
+deliberate: an edit here is a vendoring change, which needs a `VENDOR.md` note
+and a regenerated manifest.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from v_mcp.catalog import Catalog
 
-EXPECTED_FILES = 109
+EXPECTED_FILES = 114
 
 
 def test_the_manifest_covers_every_published_file(catalog: Catalog, golden: dict) -> None:

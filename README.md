@@ -38,14 +38,17 @@ Precedência da pasta de skills: `--skills-dir` → `V_MCP_SKILLS_DIR` → catá
 | Skill | Arquivos | Função |
 | :--- | --: | :--- |
 | `hardmode` | 90 | Motor de engenharia: playbooks, princípios, verificação na superfície real |
-| `okf-knowledge-bundle` | 4 | Wiki de conhecimento para agentes (OKF) |
+| `okf-open-knowledge-format` | 7 | Open Knowledge Format (OKF v0.3): bundle de conhecimento para agentes |
 | `requirements` | 3 | Pedido vago → spec verificável |
 | `software-design` | 3 | Decisão de arquitetura e ADR |
 | `frontend-design` | 3 | Interface de produto com estados completos |
 | `cli-design` | 3 | Gramática, flags, erros e `--json` de CLI |
 | `code-review` | 3 | Revisão de diff por risco, com evidência |
+| `setup` | 2 | Cria ou atualiza o `AGENTS.md` do projeto, preservando as regras locais |
 
-109 arquivos, servidos byte a byte como estão no repositório.
+114 arquivos, servidos byte a byte como estão no repositório.
+
+A skill `setup` publica o template do `AGENTS.md` que faz o agente carregar `vstack:hardmode` e `vstack:okf-open-knowledge-format` em todo turno. Ela só edita esse arquivo, dentro dos marcadores `<!-- vstack:start -->` / `<!-- vstack:end -->`, e preserva o resto do conteúdo do projeto.
 
 ## Skills over MCP
 
@@ -135,7 +138,7 @@ cd harness && npm install && npm test           # cliente TS oficial contra o bi
 uv build && python scripts/inspect_wheel.py dist/v_mcp-0.3.0-py3-none-any.whl
 ```
 
-O harness é a prova de interoperabilidade: `@modelcontextprotocol/client` 2.4.0 com `SkillsClient` fala stdio com o binário Python e exige `supported: true`, 7 skills, 109 arquivos com `verified: true`, `directoryRead`, fallback funcionando e recusa de `skill://hardmode/../package.json`.
+O harness é a prova de interoperabilidade: `@modelcontextprotocol/client` 2.4.0 com `SkillsClient` fala stdio com o binário Python e exige `supported: true`, 8 skills, 114 arquivos com `verified: true`, `directoryRead`, o template `skill://setup/templates/AGENTS.md` com os dois nomes de skill, fallback funcionando e recusa de `skill://hardmode/../package.json`.
 
 Prova manual da extensão, sem cliente especial:
 
@@ -153,10 +156,11 @@ src/v_mcp/
 ├── frontmatter.py      # frontmatter YAML do SKILL.md
 ├── uri.py              # URIs skill://
 ├── _vendor/            # módulos de protocolo do SDK oficial (ver ATTRIBUTION.md)
-└── skills/             # as 7 skills vendorizadas (109 arquivos)
+└── skills/             # as 8 skills vendorizadas (114 arquivos)
 tests/                  # pytest: catálogo, fio, CLI, preservação byte a byte
 harness/                # cliente TypeScript oficial (dev, fora do pacote)
 scripts/                # manifesto dourado, re-vendorização, inspeção do wheel
+LICENSES/               # texto de licença de material vendorizado (Apache-2.0)
 ```
 
 ## Adicionar uma skill
@@ -175,4 +179,4 @@ scripts/                # manifesto dourado, re-vendorização, inspeção do wh
 
 ## Procedência e licença
 
-Código MIT, ver `LICENSE`. As skills vêm do `pstack` (MIT) e de uma skill pessoal; origem, commit e alterações estão em `VENDOR.md`. Os dois módulos de protocolo em `src/v_mcp/_vendor/` vêm do SDK Python oficial (MIT), documentados em `src/v_mcp/_vendor/ATTRIBUTION.md`.
+Código MIT, ver `LICENSE`. As skills vêm do `pstack` (MIT), do `fabricioctelles/skills` (Apache-2.0, texto em `LICENSES/Apache-2.0.txt`) e de skills locais deste repositório; origem, commit, arquivos e alterações estão em `VENDOR.md`. Os dois módulos de protocolo em `src/v_mcp/_vendor/` vêm do SDK Python oficial (MIT), documentados em `src/v_mcp/_vendor/ATTRIBUTION.md`.

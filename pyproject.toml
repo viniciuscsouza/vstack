@@ -53,6 +53,7 @@ include = [
   "/README.md",
   "/VENDOR.md",
   "/LICENSE",
+  "/LICENSES",
   "/AGENTS.md",
 ]
 

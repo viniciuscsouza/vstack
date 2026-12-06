@@ -6,7 +6,7 @@ author: Vinicius Costa
 license: MIT
 metadata:
   tags: "requirements, specification, acceptance-criteria, product, okf"
-  related_skills: "hardmode, okf-knowledge-bundle, software-design"
+  related_skills: "hardmode, okf-open-knowledge-format, software-design"
 ---
 
 # Requirements
@@ -91,7 +91,7 @@ Bom:
 
 - **`hardmode`**: `feature`, `refactoring` e `multi-phase-plan` consomem a spec aceita. Não repita o playbook aqui; a spec é a entrada, o playbook é o caminho.
 - **`hardmode`, workflow `architect`**: decide estrutura depois que o requisito existe. Requirements não escolhe arquitetura, só o que precisa ser verdade no fim.
-- **`okf-knowledge-bundle`**: define frontmatter, índices e `log.md`. Atualize `docs/index.md` e o log na mesma edição que cria ou muda a spec.
+- **`okf-open-knowledge-format`**: define frontmatter, índices e `log.md`. Atualize `docs/index.md` e o log na mesma edição que cria ou muda a spec.
 - **`software-design`**: quando o requisito cruza fronteira de módulo, o documento de design linka de volta para a spec e para o requisito de origem.
 
 ## Verificação

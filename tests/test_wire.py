@@ -25,11 +25,12 @@ EXPECTED = {
     "code-review": 3,
     "frontend-design": 3,
     "hardmode": 90,
-    "okf-knowledge-bundle": 4,
+    "okf-open-knowledge-format": 7,
     "requirements": 3,
+    "setup": 2,
     "software-design": 3,
 }
-TOTAL = 109
+TOTAL = 114
 EXT_ID = "io.modelcontextprotocol/skills"
 
 
@@ -84,7 +85,7 @@ def test_legacy_list_skills_matches_the_catalog(legacy: StdioServer) -> None:
     assert result["isError"] is not True
     catalog = json.loads(result["content"][0]["text"])
     assert {item["name"]: item["files"] for item in catalog} == EXPECTED
-    assert len(catalog) == 7
+    assert len(catalog) == 8
     for item in catalog:
         assert item["uri"] == f"skill://{item['name']}/SKILL.md"
 

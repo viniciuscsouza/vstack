@@ -17,11 +17,35 @@ uv run pytest
 
 O port de TypeScript para Python não tocou no conteúdo: os 109 arquivos foram movidos com `git mv` e conferidos contra um manifesto gerado do commit anterior (`eae7990`).
 
-## okf-knowledge-bundle
+## okf-open-knowledge-format
 
-- Origem: skill pessoal do Vinicius Costa, mantida no perfil Hermes `assistente_vinicius`
-- Licença: MIT
-- Alterações locais: o frontmatter `metadata.hermes` (tags e `related_skills` como listas) foi achatado para duas strings. A especificação Agent Skills exige que `metadata` mapeie strings para strings. O conteúdo do corpo não mudou.
+- Origem: https://github.com/fabricioctelles/skills, pasta `skills/okf-open-knowledge-format`
+- Commit: `de8a12dcdd657e2c36eeea2c090c03d101055acb` (2026-12-02)
+- Licença: Apache-2.0. Texto integral em `LICENSES/Apache-2.0.txt`, cópia fiel do `LICENSE` daquele commit.
+- Nome real da skill: `okf-open-knowledge-format`. Grafias como `okf-knownledge-format` são erro; o nome da pasta, o `name` do frontmatter e as referências usam a forma correta.
+- Arquivos (7): `SKILL.md`, `references/conversion.md`, `references/examples.md`, `references/spec-v01.md`, `references/spec-v02.md`, `references/spec-v03.md`, `scripts/validate.sh`.
+- Alterações locais: somente no frontmatter do `SKILL.md`.
+  - `metadata.date` era um objeto de data YAML (`2026-12-02`); virou a string `"2026-12-02"`.
+  - `metadata.upstream` era um mapping aninhado (`repo`, `commit`, `previous`); o SDK descarta a skill inteira nesse formato. Foi achatado em três chaves string, com os valores originais preservados: `upstream_repo`, `upstream_commit`, `upstream_previous`.
+  - Todo valor de `metadata` é string, como o contrato exige.
+- Corpo do `SKILL.md` e os outros 6 arquivos são cópia byte a byte do commit, conferidos por SHA-256.
+- Substituiu `okf-knowledge-bundle`, skill pessoal MIT que vivia neste repositório e foi removida por completo.
+- Validação: `scripts/validate.sh` roda sem alteração e sai 0 em um bundle de teste com `index.md` na raiz, `index.md` de subpasta sem frontmatter, um conceito e `log.md`.
+
+Para atualizar, copie a pasta de um checkout de `fabricioctelles/skills` sobre `src/v_mcp/skills/okf-open-knowledge-format/`, reaplique o achatamento do frontmatter e rode:
+
+```bash
+uv run python scripts/skills_manifest.py --rev HEAD --out tests/fixtures/skills-manifest.json
+uv run pytest
+(cd harness && npm test)
+```
+
+## setup
+
+- Origem: skill local deste repositório (Vinicius Costa), MIT.
+- Conteúdo: `SKILL.md` e `templates/AGENTS.md`.
+- Alterações locais: a primeira versão do template nasceu do `AGENTS.md` usado para configurar um projeto consumidor; foi portabilizada (sem caminho absoluto de perfil) e passou a cercar o bloco gerenciado com `<!-- vstack:start -->` / `<!-- vstack:end -->`.
+- Contrato: a skill só edita o `AGENTS.md` do projeto, dentro dos marcadores. O teste do harness lê `skill://setup/templates/AGENTS.md` e exige os dois nomes de skill (`vstack:hardmode`, `vstack:okf-open-knowledge-format`).
 
 ## Módulos de protocolo
 

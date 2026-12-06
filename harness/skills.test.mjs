@@ -11,11 +11,12 @@ const EXPECTED = {
   "code-review": 3,
   "frontend-design": 3,
   hardmode: 90,
-  "okf-knowledge-bundle": 4,
+  "okf-open-knowledge-format": 7,
   requirements: 3,
+  setup: 2,
   "software-design": 3,
 };
-const TOTAL_FILES = 109;
+const TOTAL_FILES = 114;
 const REPO = new URL("..", import.meta.url).pathname;
 
 /** How to start the server: `V_MCP_BIN` (a path) or `uv run v-mcp` from the repo. */
@@ -62,7 +63,7 @@ describe("official client, modern era (server/discover)", () => {
     assert.equal(client.getServerVersion().version, "0.3.0");
   });
 
-  test("lists the seven skills with the published file counts", async () => {
+  test("lists the eight skills with the published file counts", async () => {
     const listed = await skills.list();
     const counts = Object.fromEntries(
       listed.skills.map((entry) => [entry.frontmatter.name, entry.resources.length]),
@@ -84,7 +85,7 @@ describe("official client, modern era (server/discover)", () => {
     }
   });
 
-  test("every one of the 109 files reads back verified", async () => {
+  test("every one of the 114 files reads back verified", async () => {
     const { skills: listed } = await skills.list();
     let checked = 0;
     for (const entry of listed) {
@@ -96,6 +97,20 @@ describe("official client, modern era (server/discover)", () => {
       }
     }
     assert.equal(checked, TOTAL_FILES);
+  });
+
+  test("serves the setup template with both skill names the rule demands", async () => {
+    const { skills: listed } = await skills.list();
+    const names = listed.map((entry) => entry.frontmatter.name);
+    assert.equal(names.includes("okf-knowledge-bundle"), false);
+    assert.ok(names.includes("okf-open-knowledge-format"), names.join(","));
+    assert.ok(names.includes("setup"), names.join(","));
+
+    const setup = listed.find((entry) => entry.frontmatter.name === "setup");
+    const file = await skills.read(setup, "skill://setup/templates/AGENTS.md");
+    assert.equal(file.verified, true);
+    assert.match(file.text, /vstack:hardmode/);
+    assert.match(file.text, /vstack:okf-open-knowledge-format/);
   });
 
   test("resources/directory/read lists the children of a skill folder", async () => {

@@ -49,7 +49,8 @@ processo. `requirements` transforma pedido vago em spec verificável antes do
 código. `software-design` registra decisão de arquitetura e ADR.
 `frontend-design` e `cli-design` cobrem a superfície de UI e de linha de
 comando. `code-review` revisa o diff antes do merge.
-`okf-knowledge-bundle` mantém a wiki do projeto.
+`okf-open-knowledge-format` estrutura a wiki do projeto em OKF.
+`setup` cria ou atualiza o `AGENTS.md` do projeto sem perder as regras locais.
 
 Em clientes que só expõem ferramentas, use `list_skills`, `read_skill` e
 `read_skill_file` como fallback equivalente. Leia o `SKILL.md` inteiro antes de

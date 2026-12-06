@@ -15,8 +15,9 @@ EXPECTED_NAMES = [
     "code-review",
     "frontend-design",
     "hardmode",
-    "okf-knowledge-bundle",
+    "okf-open-knowledge-format",
     "requirements",
+    "setup",
     "software-design",
 ]
 
@@ -31,10 +32,13 @@ def test_every_vendored_skill_declares_its_folder_name() -> None:
 
 
 def test_metadata_is_a_string_map() -> None:
-    text = (SKILLS / "code-review" / "SKILL.md").read_text(encoding="utf-8")
-    metadata = parse_frontmatter(text)["metadata"]
-    assert metadata
-    assert all(isinstance(value, str) for value in metadata.values())
+    for name in EXPECTED_NAMES:
+        text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+        metadata = parse_frontmatter(text).get("metadata")
+        if metadata is None:
+            continue
+        assert isinstance(metadata, dict), name
+        assert all(isinstance(value, str) for value in metadata.values()), name
 
 
 def test_body_keeps_the_markdown_after_the_closing_marker() -> None:

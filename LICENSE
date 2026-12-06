@@ -23,5 +23,9 @@ SOFTWARE.
 ---
 
 O diretório skills/hardmode/ é um port do pstack, de Lauren Tan, distribuído
-sob a licença MIT. O diretório skills/okf-knowledge-bundle/ é de autoria de
-Vinicius Costa, também MIT.
+sob a licença MIT. O diretório skills/okf-open-knowledge-format/ vem de
+fabricioctelles/skills e é distribuído sob a licença Apache-2.0; o texto
+integral está em LICENSES/Apache-2.0.txt. As skills/requirements/,
+skills/software-design/, skills/frontend-design/, skills/cli-design/,
+skills/code-review/ e skills/setup/ são de autoria de Vinicius Costa,
+também MIT.

@@ -15,16 +15,17 @@ EXPECTED_FILES = {
     "code-review": 3,
     "frontend-design": 3,
     "hardmode": 90,
-    "okf-knowledge-bundle": 4,
+    "okf-open-knowledge-format": 7,
     "requirements": 3,
+    "setup": 2,
     "software-design": 3,
 }
 
 
-def test_publishes_seven_skills_with_their_file_counts(catalog: Catalog) -> None:
+def test_publishes_eight_skills_with_their_file_counts(catalog: Catalog) -> None:
     assert {skill.name: len(skill.files) for skill in catalog.skills} == EXPECTED_FILES
-    assert sum(EXPECTED_FILES.values()) == 109
-    assert len(catalog.files()) == 109
+    assert sum(EXPECTED_FILES.values()) == 114
+    assert len(catalog.files()) == 114
 
 
 def test_entries_are_sorted_by_uri_and_include_the_manifest(catalog: Catalog) -> None:
