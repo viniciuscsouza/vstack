@@ -24,7 +24,7 @@ bash src/v_mcp/skills/hardmode/scripts/validate-hardmode.sh
 - **`name` do frontmatter é igual ao nome da pasta.** `metadata` só aceita strings; o manifesto é publicado como JSON.
 - **Toda skill nova entra com teste.** O teste percorre o catálogo, confere tamanho e digest de cada arquivo e exige a lista exata de skills em `tests/test_catalog.py`.
 - **`mcp==2.3.0` é pin duro.** `src/v_mcp/_vendor/` porta dois módulos dessa linha do SDK; subir a versão exige re-vendorizar com `python scripts/vendor_skills_modules.py <checkout>` e repetir a suíte inteira, incluindo o harness Node.
-- **A extensão só aparece na era moderna.** No handshake legado o SDK não publica `capabilities.extensions`. Teste sempre as duas eras, como `tests/test_wire.py` faz, e não "conserte" isso injetando capacidade à mão.
+- **A extensão é anunciada nas duas eras.** `mcp==2.3.0` tira `capabilities.extensions` do handshake legado; `_advertise_legacy_extensions` recoloca. Não remova o shim sem provar `supported: true` no cliente oficial default; teste as duas eras, como `tests/test_wire.py` faz.
 - **Sem execução no servidor.** Scripts de skill são dados, não comandos. Não adicione ferramenta que execute arquivo publicado pela skill.
 - **Nada de HTTP.** Nenhum host/porta/transporte alternativo. `stdout` é protocolo; log vai para `stderr`.
 - **Idioma:** documentação e mensagens em PT-BR; código, nomes e commits em inglês.

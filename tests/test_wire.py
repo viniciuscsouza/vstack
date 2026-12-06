@@ -2,11 +2,12 @@
 
 Two eras are exercised, because they expose different surfaces:
 
-* legacy (`initialize`, protocol 2025-11-25): the SDK's per-version sieve does
-  not advertise `capabilities.extensions`, so the fallback tools are the only
-  way in. This is what a host gets by default today.
+* legacy (`initialize`, protocol 2025-11-25): the server re-advertises
+  `capabilities.extensions` because `mcp` 2.3.0 sieves it out of the legacy
+  handshake and current hosts only speak this era. Both the extension and the
+  fallback tools are exercised.
 * modern (`server/discover`, protocol 2026-07-28): the Skills extension is
-  declared and `skills/list` / `skills/get` / `resources/read` /
+  declared by the SDK and `skills/list` / `skills/get` / `resources/read` /
   `resources/directory/read` are served.
 """
 
@@ -56,7 +57,15 @@ def test_initialize_reports_the_server_and_its_surfaces(legacy: StdioServer) -> 
     assert result["protocolVersion"] == "2025-11-25"
     assert "tools" in result["capabilities"]
     assert "resources" in result["capabilities"]
-    assert "extensions" not in result["capabilities"]
+    assert result["capabilities"]["extensions"] == {EXT_ID: {"directoryRead": True}}
+
+
+def test_legacy_extension_serves_the_catalog(legacy: StdioServer) -> None:
+    listing = legacy.request("skills/list")
+    assert {entry["frontmatter"]["name"]: len(entry["resources"]) for entry in listing["skills"]} == EXPECTED
+
+    read = legacy.request("resources/read", {"uri": "skill://hardmode/SKILL.md"})
+    assert read["contents"][0]["text"].startswith("---\nname: hardmode\n")
 
 
 def test_legacy_tools_are_read_only_and_named_for_the_host(legacy: StdioServer) -> None:

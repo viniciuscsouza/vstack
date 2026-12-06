@@ -60,7 +60,7 @@ O servidor declara a extensão `io.modelcontextprotocol/skills` (SEP-2640) e ser
 
 Cada entrada do manifesto traz `uri`, `size` e `digest` (`sha256:` + 64 hex). O servidor relê o arquivo a cada leitura e recusa servir bytes que não batem com o digest publicado: arquivo editado depois do startup gera erro, não silêncio.
 
-**A extensão é anunciada na era moderna do protocolo (2026-07-28).** No handshake legado (`initialize`, 2025-11-25) o SDK Python não publica `capabilities.extensions`, e o servidor serve apenas as ferramentas de fallback. Não é escolha deste projeto: é o recorte por versão do SDK oficial. Clientes que fazem a negociação moderna via `server/discover` — o `SkillsClient` oficial com `versionNegotiation` e o MCP Inspector com `--protocol-era modern` — enxergam a extensão.
+**A extensão é anunciada nas duas eras.** O SDK Python 2.3.0 remove `capabilities.extensions` do `InitializeResult` legado (`initialize`, 2025-11-25), e é essa a era que os hosts atuais falam por padrão. O servidor recoloca a capacidade nesse handshake (`_advertise_legacy_extensions`), então o `SkillsClient` oficial enxerga `supported: true` sem negociação especial. Clientes modernos (`server/discover`, 2026-07-28) recebem a capacidade pelo caminho normal do SDK. As ferramentas de fallback continuam para hosts que só expõem tools.
 
 ### Ferramentas de fallback
 

@@ -27,6 +27,7 @@ from mcp_types.jsonrpc import INVALID_PARAMS
 from v_mcp import __version__
 from v_mcp._vendor.server_skills import Skills
 from v_mcp._vendor.shared_skills import (
+    EXTENSION_ID,
     GetSkillParams,
     GetSkillResult,
     ListSkillsParams,
@@ -69,6 +70,24 @@ def resolve_skills_dir(explicit: Path | None = None) -> Path:
     return Path(explicit).expanduser().resolve() if explicit is not None else default_skills_dir()
 
 
+async def _advertise_legacy_extensions(ctx: Any, call_next: Any) -> Any:
+    """Put the Skills capability back on the 2025-11-25 handshake.
+
+    `mcp` 2.3.0 sieves `capabilities.extensions` out of the legacy
+    `InitializeResult`, while the released TypeScript client (Claude Code,
+    VS Code, the official `SkillsClient`) defaults to 2025-11-25. Without this
+    the extension is served in-process but invisible on the wire, so current
+    hosts fall back to the three tools. The setting is idempotent: modern
+    clients already get it from the SDK's own discover path.
+    """
+    result = await call_next(ctx)
+    if ctx.method == "initialize" and isinstance(result, dict):
+        capabilities = result.get("capabilities")
+        if isinstance(capabilities, dict):
+            capabilities.setdefault("extensions", {})[EXTENSION_ID] = {"directoryRead": True}
+    return result
+
+
 def build_server(skills_dir: Path | None = None, *, version: str = __version__) -> MCPServer:
     """Load the catalog and wire both surfaces onto one `MCPServer`."""
     catalog = load_catalog(resolve_skills_dir(skills_dir))
@@ -78,6 +97,7 @@ def build_server(skills_dir: Path | None = None, *, version: str = __version__) 
         title="vstack",
         version=version,
         instructions=INSTRUCTIONS,
+        middleware=[_advertise_legacy_extensions],
         extensions=[
             Skills(
                 list_skills=_list_skills(catalog),

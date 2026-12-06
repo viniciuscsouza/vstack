@@ -29,9 +29,9 @@ function transport(env = {}) {
 }
 
 /**
- * The Skills extension is advertised on the 2026-07-28 era, which the official
- * client reaches with an explicit `server/discover` probe. The default
- * `legacy` posture does not advertise it, so both are exercised below.
+ * Both eras are exercised: the legacy handshake is what current hosts speak,
+ * and the modern `server/discover` path is the spec's 2026-07-28 surface.
+ * `v-mcp` advertises the Skills extension on both.
  */
 async function connect(mode) {
   const client = new Client(
@@ -131,18 +131,26 @@ describe("official client, legacy era (default handshake)", () => {
     await client?.close();
   });
 
-  test("the extension is not advertised, so the fallback tools carry the catalog", async () => {
+  test("the extension is advertised on the default handshake and lists the catalog", async () => {
     const skills = new SkillsClient(client);
-    assert.equal(skills.supported, false);
-    assert.equal(skills.directoryRead, false);
-    assert.deepEqual((await skills.list()).skills, []);
+    assert.equal(skills.supported, true);
+    assert.equal(skills.directoryRead, true);
 
-    const listed = await client.callTool({ name: "list_skills", arguments: {} });
-    const catalog = JSON.parse(listed.content[0].text);
+    const { skills: entries } = await skills.list();
     assert.deepEqual(
-      Object.fromEntries(catalog.map((item) => [item.name, item.files])),
+      Object.fromEntries(entries.map((entry) => [entry.frontmatter.name, entry.resources.length])),
       EXPECTED,
     );
+
+    let checked = 0;
+    for (const entry of entries) {
+      for (const resource of entry.resources) {
+        const file = await skills.read(entry, resource.uri);
+        assert.equal(file.verified, true, resource.uri);
+        checked += 1;
+      }
+    }
+    assert.equal(checked, TOTAL_FILES);
   });
 
   test("fallback tools read the same bytes and refuse paths outside the catalog", async () => {
