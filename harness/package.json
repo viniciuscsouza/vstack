@@ -1,0 +1,16 @@
+{
+  "name": "v-mcp-harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only interoperability harness: the official TypeScript client over stdio against the v-mcp Python server. Not published and not part of the Python package.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test skills.test.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}
