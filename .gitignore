@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tgz
+.pytest_cache/
+.DS_Store
