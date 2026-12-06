@@ -4,23 +4,27 @@ Regras para agentes que trabalham neste repositório.
 
 ## O que é
 
-Servidor MCP em TypeScript que publica skills de engenharia. A extensão `io.modelcontextprotocol/skills` serve `skills/<nome>/`; três ferramentas (`list_skills`, `read_skill`, `read_skill_file`) cobrem clientes que não implementam a extensão.
+Servidor MCP em Python que publica skills de engenharia. A extensão `io.modelcontextprotocol/skills` serve `src/v_mcp/skills/<nome>/`; três ferramentas (`list_skills`, `read_skill`, `read_skill_file`) cobrem clientes que não negociam a extensão. Transporte: somente stdio.
 
 ## Comandos
 
 ```bash
-npm install
-npm run build
-npm test                 # build + integração por stdio com o cliente oficial
-npm run validate:skills  # validador interno do hardmode
-npm run check            # os dois
+uv sync
+uv run v-mcp --version   # 0.3.0
+uv run pytest            # unidade + integração por stdio (processo real)
+bash src/v_mcp/skills/hardmode/scripts/validate-hardmode.sh
+
+(cd harness && npm install && npm test)   # cliente TS oficial contra o binário
 ```
 
 ## Regras
 
-- **Não edite `skills/hardmode/` sem atualizar `VENDOR.md`.** É cópia fiel de um commit do `pstack`; divergência silenciosa quebra a atualização. Rode o validador e os testes depois.
-- **`name` do frontmatter é igual ao nome da pasta.** `metadata` só aceita strings; lista ou objeto aninhado faz o SDK descartar a skill inteira.
-- **Toda skill nova entra com teste.** O teste existente percorre o catálogo e confere tamanho e digest de cada arquivo; basta a pasta aparecer em `skills/`.
-- **SDK pinado.** `@modelcontextprotocol/server` e `@modelcontextprotocol/client` ficam em `2.4.0`. Subir versão exige rodar `npm run check` e conferir o formato do manifesto.
+- **Não edite `src/v_mcp/skills/hardmode/` sem atualizar `VENDOR.md`.** É cópia fiel de um commit do `pstack`; divergência silenciosa quebra a atualização. Rode o validador e os testes depois.
+- **A suíte trava os bytes.** `tests/fixtures/skills-manifest.json` foi gerado do commit anterior ao port Python. Qualquer edição em skill vendorizada falha `tests/test_skills_preserved.py`; regenere com `python scripts/skills_manifest.py --rev <rev> --out tests/fixtures/skills-manifest.json` só quando a mudança de conteúdo for intencional.
+- **`name` do frontmatter é igual ao nome da pasta.** `metadata` só aceita strings; o manifesto é publicado como JSON.
+- **Toda skill nova entra com teste.** O teste percorre o catálogo, confere tamanho e digest de cada arquivo e exige a lista exata de skills em `tests/test_catalog.py`.
+- **`mcp==2.3.0` é pin duro.** `src/v_mcp/_vendor/` porta dois módulos dessa linha do SDK; subir a versão exige re-vendorizar com `python scripts/vendor_skills_modules.py <checkout>` e repetir a suíte inteira, incluindo o harness Node.
+- **A extensão só aparece na era moderna.** No handshake legado o SDK não publica `capabilities.extensions`. Teste sempre as duas eras, como `tests/test_wire.py` faz, e não "conserte" isso injetando capacidade à mão.
 - **Sem execução no servidor.** Scripts de skill são dados, não comandos. Não adicione ferramenta que execute arquivo publicado pela skill.
+- **Nada de HTTP.** Nenhum host/porta/transporte alternativo. `stdout` é protocolo; log vai para `stderr`.
 - **Idioma:** documentação e mensagens em PT-BR; código, nomes e commits em inglês.

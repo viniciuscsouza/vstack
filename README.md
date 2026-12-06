@@ -1,182 +1,178 @@
-# hardmode-mcp
+# vstack
 
-Servidor MCP que publica o framework de engenharia **hardmode** como skills, usando a extensão oficial [Skills over MCP](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`).
+Servidor MCP local que publica o framework de engenharia vstack como skills de agente. Fala **somente stdio**: o host inicia o processo, negocia por `stdin`/`stdout` e nada escuta em porta.
 
-O objetivo é ter um único ponto de configuração para o agente: ele descobre as skills, carrega só o que a tarefa pede e trabalha com o mesmo método em qualquer cliente que fale MCP.
-
-## Skills publicadas
-
-| Skill | Papel | Origem |
-| :--- | :--- | :--- |
-| `hardmode` | Motor de processo: playbooks, 24 princípios, 31 workflows, verificação na superfície real. | [`viniciuscsouza/pstack`](https://github.com/viniciuscsouza/pstack) |
-| `requirements` | Transforma pedido vago em spec verificável antes do código. | este repositório |
-| `software-design` | Decide e registra arquitetura: restrições, opções, consequências e ADR. | este repositório |
-| `frontend-design` | Desenha UI de produto com hierarquia, estados e acessibilidade. | este repositório |
-| `cli-design` | Desenha a superfície de linha de comando, incluindo ajuda, erros e exit codes. | este repositório |
-| `code-review` | Revisa diff por risco, com achado citado e veredito. | este repositório |
-| `okf-knowledge-bundle` | Wiki do projeto em OKF: conceitos, decisões e conhecimento que o agente lê. | skill pessoal do Vinicius |
-
-O `hardmode` é o motor. As demais entram em pontos específicos:
-
-- `requirements` antes de codar.
-- `software-design` quando a decisão cruza módulo, contrato ou dado.
-- `frontend-design` e `cli-design` na superfície que o usuário toca.
-- `code-review` antes do merge.
-- `okf-knowledge-bundle` quando o trabalho produz ou consulta conhecimento do projeto.
-
-Ordem típica: `requirements` → `software-design` → `hardmode` → `frontend-design` ou `cli-design` → `code-review` → `okf-knowledge-bundle` quando houver o que registrar.
-
-## Como o agente usa
-
-1. O cliente chama `skills/list` e recebe nome, descrição e o manifesto de cada skill (URI, tamanho e SHA-256 de cada arquivo).
-2. Quando a tarefa combina com uma descrição, o cliente lê o `SKILL.md` por `resources/read` e segue os caminhos relativos (`principles/...`, `playbooks/...`).
-3. Nada é baixado antes da hora: cada arquivo só é lido quando o `SKILL.md` o referencia.
-
-Clientes que ainda não implementam a extensão continuam funcionando pelas ferramentas de compatibilidade:
-
-- `list_skills` — catálogo com nome, descrição, URI e quantidade de arquivos.
-- `read_skill` — `SKILL.md` completo mais o manifesto.
-- `read_skill_file` — qualquer arquivo de apoio pelo URI `skill://`.
-
-As três recusam URI fora do catálogo. Não há leitura do sistema de arquivos fora da pasta de skills.
+Pacote Python `v-mcp`, módulo `v_mcp`, console script `v-mcp`, versão `0.3.0`, Python 3.12+ gerenciado por `uv`.
 
 ## Instalação
 
-Requisitos: Node.js 22 ou superior.
-
-No checkout deste repositório:
-
 ```bash
-npm install
-npm run build
-node dist/cli.js
+# direto do repositório (o pacote ainda não está no PyPI)
+uv tool install git+https://github.com/viniciuscsouza/vstack
+
+# ou, para trabalhar no servidor
+git clone https://github.com/viniciuscsouza/vstack && cd vstack
+uv sync
 ```
 
-Instalação global a partir do checkout:
+Confira:
 
 ```bash
-npm install -g .
-hardmode-mcp
+v-mcp --version   # 0.3.0
 ```
 
-Depois de publicado no npm, o comando vira `npx -y hardmode-mcp`.
-
-O servidor fala stdio por padrão. `--skills-dir <pasta>` (ou `HARDMODE_SKILLS_DIR`) aponta para outro catálogo de skills.
-
-## Configuração por cliente
-
-### Claude Code
+## Uso
 
 ```bash
-claude mcp add hardmode -- npx -y hardmode-mcp
+v-mcp                         # stdio, catálogo instalado no pacote
+v-mcp --skills-dir ./skills   # outro catálogo
+V_MCP_SKILLS_DIR=./skills v-mcp
 ```
 
-No checkout local, troque o comando pelo caminho absoluto:
+Precedência da pasta de skills: `--skills-dir` → `V_MCP_SKILLS_DIR` → catálogo dentro do pacote.
+
+`stdout` é o protocolo. Todo diagnóstico vai para `stderr`; catálogo inválido encerra com código 1 e a mensagem no `stderr`, sem escrever nada no `stdout`.
+
+## Catálogo
+
+| Skill | Arquivos | Função |
+| :--- | --: | :--- |
+| `hardmode` | 90 | Motor de engenharia: playbooks, princípios, verificação na superfície real |
+| `okf-knowledge-bundle` | 4 | Wiki de conhecimento para agentes (OKF) |
+| `requirements` | 3 | Pedido vago → spec verificável |
+| `software-design` | 3 | Decisão de arquitetura e ADR |
+| `frontend-design` | 3 | Interface de produto com estados completos |
+| `cli-design` | 3 | Gramática, flags, erros e `--json` de CLI |
+| `code-review` | 3 | Revisão de diff por risco, com evidência |
+
+109 arquivos, servidos byte a byte como estão no repositório.
+
+## Skills over MCP
+
+O servidor declara a extensão `io.modelcontextprotocol/skills` (SEP-2640) e serve:
+
+| Método | O que devolve |
+| :--- | :--- |
+| `skills/list` | Skills com URI do `SKILL.md`, frontmatter e manifesto completo |
+| `skills/get` | Uma skill pelo URI do `SKILL.md` |
+| `resources/read` | O conteúdo de qualquer arquivo do manifesto |
+| `resources/directory/read` | Filhos diretos de uma pasta de skill (`directoryRead: true`) |
+
+Cada entrada do manifesto traz `uri`, `size` e `digest` (`sha256:` + 64 hex). O servidor relê o arquivo a cada leitura e recusa servir bytes que não batem com o digest publicado: arquivo editado depois do startup gera erro, não silêncio.
+
+**A extensão é anunciada na era moderna do protocolo (2026-07-28).** No handshake legado (`initialize`, 2025-11-25) o SDK Python não publica `capabilities.extensions`, e o servidor serve apenas as ferramentas de fallback. Não é escolha deste projeto: é o recorte por versão do SDK oficial. Clientes que fazem a negociação moderna via `server/discover` — o `SkillsClient` oficial com `versionNegotiation` e o MCP Inspector com `--protocol-era modern` — enxergam a extensão.
+
+### Ferramentas de fallback
+
+Hosts que só enxergam ferramentas recebem o mesmo catálogo por estas três rotas, todas `readOnlyHint: true`:
+
+| Ferramenta | Entrada | Saída |
+| :--- | :--- | :--- |
+| `list_skills` | — | Nome, descrição, URI do `SKILL.md`, contagem de arquivos |
+| `read_skill` | `name` | `SKILL.md` inteiro + manifesto (`uri`, `size`, `digest`) |
+| `read_skill_file` | `uri` | Conteúdo do arquivo, `mimeType` e skill de origem |
+
+Recusa URI fora do catálogo, com `..`, com esquema diferente de `skill://`, pasta e nome inexistente. Nenhuma ferramenta abre caminho arbitrário do sistema de arquivos e nenhuma executa o que publica: os scripts das skills são dados para o projeto do usuário, não comandos do servidor.
+
+## Configuração por host
+
+Todos usam stdio e o binário `v-mcp`. Se ele estiver em `~/.local/bin`, confirme que esse diretório está no `PATH` do host.
+
+**Claude Code**
 
 ```bash
-claude mcp add hardmode -- node /caminho/para/hardmode-mcp/dist/cli.js
+claude mcp add vstack -- v-mcp
 ```
 
-### Claude Desktop
-
-Em `claude_desktop_config.json`:
+ou em `.mcp.json` do projeto:
 
 ```json
 {
   "mcpServers": {
-    "hardmode": {
-      "command": "npx",
-      "args": ["-y", "hardmode-mcp"]
-    }
+    "vstack": { "type": "stdio", "command": "v-mcp", "args": [] }
   }
 }
 ```
 
-### VS Code (Copilot)
-
-Em `.vscode/mcp.json`:
+**VS Code** — `.vscode/mcp.json`:
 
 ```json
 {
   "servers": {
-    "hardmode": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "hardmode-mcp"]
-    }
+    "vstack": { "type": "stdio", "command": "v-mcp", "args": [] }
   }
 }
 ```
 
-### opencode
-
-Em `opencode.json`:
+**opencode** — `opencode.json`:
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "hardmode": {
-      "type": "local",
-      "command": ["npx", "-y", "hardmode-mcp"],
-      "enabled": true
-    }
+    "vstack": { "type": "local", "command": ["v-mcp"], "enabled": true }
   }
 }
 ```
 
-### Hermes Agent
+**Hermes** — `~/.hermes/config.yaml`:
 
-```bash
-hermes mcp add hardmode --command npx --args -y hardmode-mcp
+```yaml
+mcp_servers:
+  vstack:
+    command: "v-mcp"
+    args: []
+    # catálogo alternativo: o Hermes não repassa o ambiente todo, então vai em env
+    # env:
+    #   V_MCP_SKILLS_DIR: "/caminho/para/skills"
 ```
 
-O Hermes ainda não implementa a extensão de skills (PR em andamento). Ele usa as três ferramentas de compatibilidade e enxerga o catálogo do mesmo jeito.
+## Verificação
 
-## Adicionar uma skill
+```bash
+uv run pytest                                   # 63 testes: unidade, wire e preservação
+cd harness && npm install && npm test           # cliente TS oficial contra o binário Python
+uv build && python scripts/inspect_wheel.py dist/v_mcp-0.3.0-py3-none-any.whl
+```
 
-1. Crie `skills/<nome>/SKILL.md`. O nome da pasta precisa ser igual ao `name` do frontmatter.
-2. Frontmatter com `name` e `description`; `metadata` só aceita strings (mapa de string para string). O SDK rejeita a skill inteira se encontrar lista ou objeto aninhado.
-3. Arquivos de apoio em subpastas (`references/`, `templates/`, `scripts/`). O `SKILL.md` referencia por caminho relativo.
-4. Rode `npm test`. O teste lê cada arquivo servido e confere tamanho e digest contra o manifesto.
+O harness é a prova de interoperabilidade: `@modelcontextprotocol/client` 2.4.0 com `SkillsClient` fala stdio com o binário Python e exige `supported: true`, 7 skills, 109 arquivos com `verified: true`, `directoryRead`, fallback funcionando e recusa de `skill://hardmode/../package.json`.
 
-Skills não são executadas no servidor. Scripts publicados servem de referência: o agente copia para o projeto, revisa e roda lá.
+Prova manual da extensão, sem cliente especial:
+
+```bash
+npx @modelcontextprotocol/inspector --cli --protocol-era modern v-mcp --method skills/list
+```
 
 ## Estrutura
 
 ```text
-.
-├── src/
-│   ├── cli.ts          # entrada stdio, --skills-dir, --version
-│   └── server.ts       # extensão de skills + ferramentas de compatibilidade
-├── skills/
-│   ├── hardmode/       # 90 arquivos, cópia fiel do repo pstack
-│   ├── requirements/   # SKILL.md + template + referência
-│   ├── software-design/
-│   ├── frontend-design/
-│   ├── cli-design/
-│   ├── code-review/
-│   └── okf-knowledge-bundle/
-├── tests/              # node:test contra o binário real
-├── VENDOR.md           # origem, commit e licença do material vendorizado
-└── package.json
+src/v_mcp/
+├── cli.py              # argparse, stdio, --version/--help/--skills-dir
+├── server.py           # MCPServer + extensão Skills + ferramentas de fallback
+├── catalog.py          # carrega skills, manifesto com SHA-256, leitura verificada
+├── frontmatter.py      # frontmatter YAML do SKILL.md
+├── uri.py              # URIs skill://
+├── _vendor/            # módulos de protocolo do SDK oficial (ver ATTRIBUTION.md)
+└── skills/             # as 7 skills vendorizadas (109 arquivos)
+tests/                  # pytest: catálogo, fio, CLI, preservação byte a byte
+harness/                # cliente TypeScript oficial (dev, fora do pacote)
+scripts/                # manifesto dourado, re-vendorização, inspeção do wheel
 ```
 
-## Desenvolvimento
+## Adicionar uma skill
 
-```bash
-npm run build       # tsc
-npm test            # build + testes de integração pelo stdio
-npm run validate:skills
-```
-
-`npm test` sobe o binário em um processo separado e conversa com ele por stdio, como um cliente real. A verificação de tamanho e digest é feita pelo cliente oficial (`@modelcontextprotocol/client`).
+1. Crie `src/v_mcp/skills/<nome>/SKILL.md`. O nome da pasta precisa ser igual ao `name` do frontmatter.
+2. Frontmatter com `name` e `description`; `metadata` só aceita strings.
+3. Arquivos de apoio em subpastas (`references/`, `templates/`, `scripts/`), referenciados por caminho relativo no `SKILL.md`.
+4. Rode `uv run pytest` e o harness. O teste percorre o catálogo e confere tamanho e digest de cada arquivo, além de exigir a lista exata de skills.
 
 ## Limites conhecidos
 
-- Transporte HTTP ainda não está exposto neste pacote; só stdio e `--skills-dir`.
-- Scripts de skill não são executáveis pelo servidor. Isso é intencional: eles manipulam o repositório do projeto, não a máquina do servidor.
-- A extensão Skills over MCP está em beta. O servidor pina `@modelcontextprotocol/server` em `2.4.0`; atualizações exigem rodar a suíte de novo.
+- Somente stdio. Não há transporte HTTP/SSE, nem `--host`/`--port`.
+- O servidor lê o catálogo uma vez no startup. Editar uma skill exige reiniciar o processo; um arquivo alterado com o processo vivo é recusado, não servido.
+- `mcp==2.3.0` é pin duro: `_vendor/` depende da forma exata das APIs dessa versão.
+- Sem publicação no PyPI.
 
-## Licença
+## Procedência e licença
 
-MIT. O material vendorizado mantém a licença e a atribuição de origem em [VENDOR.md](VENDOR.md).
+Código MIT, ver `LICENSE`. As skills vêm do `pstack` (MIT) e de uma skill pessoal; origem, commit e alterações estão em `VENDOR.md`. Os dois módulos de protocolo em `src/v_mcp/_vendor/` vêm do SDK Python oficial (MIT), documentados em `src/v_mcp/_vendor/ATTRIBUTION.md`.
