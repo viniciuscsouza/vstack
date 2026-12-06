@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "v-mcp"
+description = "Servidor MCP local (stdio) que publica o framework de engenharia vstack como skills"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+authors = [{ name = "Vinicius Costa" }]
+keywords = ["mcp", "model-context-protocol", "skills", "agent-skills", "stdio"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+  # Hard pin: `v_mcp._vendor` ports the protocol plumbing from this release's
+  # sibling modules (`mcp.server.extension`, `mcp.server.context`,
+  # `mcp_types`). A bump needs the vendored modules re-diffed and re-tested.
+  "mcp==2.3.0",
+  "pyyaml>=6.0.2,<7",
+]
+dynamic = ["version"]
+
+[project.scripts]
+v-mcp = "v_mcp.cli:main"
+
+[project.urls]
+Repository = "https://github.com/viniciuscsouza/vstack"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+]
+
+[tool.hatch.version]
+path = "src/v_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/v_mcp"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/tests",
+  "/harness",
+  "/scripts",
+  "/README.md",
+  "/VENDOR.md",
+  "/LICENSE",
+  "/AGENTS.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
