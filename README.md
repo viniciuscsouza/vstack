@@ -133,7 +133,7 @@ mcp_servers:
 ## Verificação
 
 ```bash
-uv run pytest                                   # 63 testes: unidade, wire e preservação
+uv run pytest                                   # 64 testes: unidade, wire e preservação
 cd harness && npm install && npm test           # cliente TS oficial contra o binário Python
 uv build && python scripts/inspect_wheel.py dist/v_mcp-0.3.0-py3-none-any.whl
 ```

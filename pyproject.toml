@@ -44,6 +44,11 @@ path = "src/v_mcp/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/v_mcp"]
 
+# Apache-2.0 §4: whoever receives the wheel receives a copy of the license that
+# covers the vendored okf-open-knowledge-format skill.
+[tool.hatch.build.targets.wheel.force-include]
+"LICENSES/Apache-2.0.txt" = "v_mcp/LICENSES/Apache-2.0.txt"
+
 [tool.hatch.build.targets.sdist]
 include = [
   "/src",

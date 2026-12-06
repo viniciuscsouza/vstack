@@ -1,5 +1,5 @@
 {
-  "file_count": 109,
+  "file_count": 114,
   "files": {
     "cli-design/SKILL.md": {
       "sha256": "8c9d421e5fb8c6de7001efd36c77b57a5bff0c8391fe1c04cd82327bd35d89ab",
@@ -397,25 +397,37 @@
       "sha256": "df75cbe49dd7e0ed7bfa13c4079c90215525ff691df3311ef982d0938b9d7170",
       "size": 936
     },
-    "okf-knowledge-bundle/SKILL.md": {
-      "sha256": "6d90e960a16f0aff13990c1e28ecee089479d1e21276beb204b375f26fe7d622",
-      "size": 7263
+    "okf-open-knowledge-format/SKILL.md": {
+      "sha256": "e4772def3302ddfb2a0d05e7af99f97b839702ce83355dc1e1f56e586632de10",
+      "size": 34952
     },
-    "okf-knowledge-bundle/references/spec-v0.2-essentials.md": {
-      "sha256": "b454794cd5c7201eced57b242bc40a5a971e604ec7b5ed3866f995337d3a5bc9",
-      "size": 3361
+    "okf-open-knowledge-format/references/conversion.md": {
+      "sha256": "d50b15ff265b1c6333be23e2a7ea647a2d97c317596a04eee9bb90c13c01155d",
+      "size": 4621
     },
-    "okf-knowledge-bundle/scripts/check-bundle.sh": {
-      "sha256": "fdcffef669962a9d1d5ba20bb042b2e0099fe88ba43cb87572df799759942e13",
-      "size": 2096
+    "okf-open-knowledge-format/references/examples.md": {
+      "sha256": "70bded868e6c7cb5473be3247a5a2787bc345512d28cd7efd6f62c7b2a29d302",
+      "size": 17505
     },
-    "okf-knowledge-bundle/templates/concept.md": {
-      "sha256": "9ea852ed28fc6cb3fa7fcedae00019d27b2b9059d7a1f4b0d384c063d2376037",
-      "size": 1022
+    "okf-open-knowledge-format/references/spec-v01.md": {
+      "sha256": "139fbb44ce49e2a5e7cf22a5642e824d7fdb69ab9d25fb7b2ae945aac426f7e8",
+      "size": 15121
+    },
+    "okf-open-knowledge-format/references/spec-v02.md": {
+      "sha256": "f77076b24299cd2a06e3f2020fd0110ae5bd4a7d34c02dd7b50f12ad73a15a60",
+      "size": 37818
+    },
+    "okf-open-knowledge-format/references/spec-v03.md": {
+      "sha256": "fa487734539cde7afe08968c71a30beb2b21a02bc9c3f2910a614bdf4cf6c6e8",
+      "size": 54192
+    },
+    "okf-open-knowledge-format/scripts/validate.sh": {
+      "sha256": "ba838d21258b370c510974e170f9158777c402c550fca9e64f131856eded02cf",
+      "size": 12707
     },
     "requirements/SKILL.md": {
-      "sha256": "f53f749a43770fb9cea13690b64928dc66f74ebbc10ad3d23d850d8d51ecf3a0",
-      "size": 7519
+      "sha256": "65a03578aaf95c4c69ff0ec6fc236759f139c65599adc44fc1de30d9e78f0534",
+      "size": 7529
     },
     "requirements/references/acceptance-criteria.md": {
       "sha256": "aa24647c4633ea4a681658f59f48e1ca7be996562eb6aa47300f22b867c6bb6d",
@@ -424,6 +436,14 @@
     "requirements/templates/spec.md": {
       "sha256": "a958235045c00af19b1580d996540c9d9bdc04390405f8756ee5ebb68129fe3d",
       "size": 1595
+    },
+    "setup/SKILL.md": {
+      "sha256": "627c6fc63aa1f671db6ba684747c40a732b4162ae086ec7a9e02e73299eabf28",
+      "size": 5274
+    },
+    "setup/templates/AGENTS.md": {
+      "sha256": "714a18197d46db02709872f6135916de47b34c2101ac7841c1ba83f002abf71c",
+      "size": 4783
     },
     "software-design/SKILL.md": {
       "sha256": "f508a5cd60117c477e76585d710af10fbb92edfaa66c63a3e9de12cb5b0fca4c",
@@ -438,6 +458,6 @@
       "size": 1121
     }
   },
-  "source_prefix": "skills",
-  "source_rev": "eae7990"
+  "source_prefix": "src/v_mcp/skills",
+  "source_rev": "HEAD"
 }
