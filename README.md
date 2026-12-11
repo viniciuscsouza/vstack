@@ -51,6 +51,8 @@ Precedência da pasta de skills: `--skills-dir` → `V_MCP_SKILLS_DIR` → catá
 
 A skill `setup` publica o template do `AGENTS.md` que faz o agente carregar `vstack:hardmode` e `vstack:okf-open-knowledge-format` em todo turno. Ela só edita esse arquivo, dentro dos marcadores `<!-- vstack:start -->` / `<!-- vstack:end -->`, e preserva o resto do conteúdo do projeto.
 
+A skill `context-audit` audita o texto voltado a agentes, converte prosa mecânica em lint/tipo/teste, apaga planos e duplicatas e roda uma ablação A/B/C com juiz cego. Os scripts são stdlib e rodam no projeto do usuário, não no servidor.
+
 ## Skills over MCP
 
 O servidor declara a extensão `io.modelcontextprotocol/skills` (SEP-2640) e serve:
