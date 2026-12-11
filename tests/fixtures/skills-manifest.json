@@ -1,9 +1,37 @@
 {
-  "file_count": 117,
+  "file_count": 124,
   "files": {
     "auditoria-de-contexto/SKILL.md": {
-      "sha256": "c50421286faff6a6c2c948dbfec786e08a62e3d3d3c90e1f4344635425b14b18",
-      "size": 3261
+      "sha256": "e75feb43a876e2a24fb4151ac5e5f52543700c3ddbcdfce06ef7c3fcefc31643",
+      "size": 7964
+    },
+    "auditoria-de-contexto/references/ablation.md": {
+      "sha256": "5db7814e41d3ef86346ac54d7d99ffefe5d9e253dc7d6f7b4c811eca8c7f2bbf",
+      "size": 4997
+    },
+    "auditoria-de-contexto/references/classification.md": {
+      "sha256": "f0f342c6e18211416b9d78090b667f4dddac076b058e5aac6d7e1dbca47812ad",
+      "size": 5442
+    },
+    "auditoria-de-contexto/scripts/context_ablation.py": {
+      "sha256": "e9abe6b05c94c8382f975033dee2fab73fe2c68575a03a002e51c05dd5f1f69b",
+      "size": 14020
+    },
+    "auditoria-de-contexto/scripts/guard_docs.py": {
+      "sha256": "1a51067234546bdd26c695fe90c08e1a6eab61935b8d8d6b42e09728e6b25eae",
+      "size": 5649
+    },
+    "auditoria-de-contexto/scripts/inventory_docs.py": {
+      "sha256": "2bb48df0f470be5d814b9f3891a2ecf514cd63f7e1ecf57446fd4fd638840f21",
+      "size": 8371
+    },
+    "auditoria-de-contexto/templates/ablation-config.json": {
+      "sha256": "04ef197dfc26e399ae31bf6ea95f49dc65d36c78469b5a7a13806c9d88b02506",
+      "size": 512
+    },
+    "auditoria-de-contexto/templates/audit-report.md": {
+      "sha256": "907b7bd4ecdab38db81ff708f5c8688b74475a6c17edfd91755d42c5c3d5c7ef",
+      "size": 3048
     },
     "cli-design/SKILL.md": {
       "sha256": "8c9d421e5fb8c6de7001efd36c77b57a5bff0c8391fe1c04cd82327bd35d89ab",
@@ -28,38 +56,6 @@
     "code-review/templates/finding.md": {
       "sha256": "08095c065dce52db789173f3090b208704adbd91e569052a980498e28a087475",
       "size": 2539
-    },
-    "context-audit/SKILL.md": {
-      "sha256": "9d197c8458bc6796ff9ceac3bb00297a9111638d8eae4a3c95e133db0fddf2cd",
-      "size": 7665
-    },
-    "context-audit/references/ablation.md": {
-      "sha256": "5db7814e41d3ef86346ac54d7d99ffefe5d9e253dc7d6f7b4c811eca8c7f2bbf",
-      "size": 4997
-    },
-    "context-audit/references/classification.md": {
-      "sha256": "f0f342c6e18211416b9d78090b667f4dddac076b058e5aac6d7e1dbca47812ad",
-      "size": 5442
-    },
-    "context-audit/scripts/context_ablation.py": {
-      "sha256": "e9abe6b05c94c8382f975033dee2fab73fe2c68575a03a002e51c05dd5f1f69b",
-      "size": 14020
-    },
-    "context-audit/scripts/guard_docs.py": {
-      "sha256": "b116197e19b4fe987bd720d5728ec327ef93a4a678de868a61da467929193b8a",
-      "size": 5633
-    },
-    "context-audit/scripts/inventory_docs.py": {
-      "sha256": "2bb48df0f470be5d814b9f3891a2ecf514cd63f7e1ecf57446fd4fd638840f21",
-      "size": 8371
-    },
-    "context-audit/templates/ablation-config.json": {
-      "sha256": "04ef197dfc26e399ae31bf6ea95f49dc65d36c78469b5a7a13806c9d88b02506",
-      "size": 512
-    },
-    "context-audit/templates/audit-report.md": {
-      "sha256": "907b7bd4ecdab38db81ff708f5c8688b74475a6c17edfd91755d42c5c3d5c7ef",
-      "size": 3048
     },
     "frontend-design/SKILL.md": {
       "sha256": "811291995b5916bcc2c0bad936f18d18bb7c58e805fdcfb14233702531429a6d",
@@ -503,5 +499,5 @@
     }
   },
   "source_prefix": "src/v_mcp/skills",
-  "source_rev": "9919a67a66a994f514b7c0b4765c2ca024fac5f6"
+  "source_rev": "e78d762b79cd999fcb4a3b3f11d07ca3424cba58"
 }
