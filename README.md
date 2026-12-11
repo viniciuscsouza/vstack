@@ -2,7 +2,7 @@
 
 Servidor MCP local que publica o framework de engenharia vstack como skills de agente. Fala **somente stdio**: o host inicia o processo, negocia por `stdin`/`stdout` e nada escuta em porta.
 
-Pacote Python `v-mcp`, módulo `v_mcp`, console script `v-mcp`, versão `0.4.0`, Python 3.12+ gerenciado por `uv`.
+Pacote Python `v-mcp`, módulo `v_mcp`, console script `v-mcp`, versão `0.3.0`, Python 3.12+ gerenciado por `uv`.
 
 ## Instalação
 
@@ -21,7 +21,7 @@ uv sync
 Confira:
 
 ```bash
-v-mcp --version   # 0.4.0
+v-mcp --version   # 0.3.0
 ```
 
 ## Uso
@@ -47,14 +47,15 @@ Precedência da pasta de skills: `--skills-dir` → `V_MCP_SKILLS_DIR` → catá
 | `frontend-design` | 3 | Interface de produto com estados completos |
 | `cli-design` | 3 | Gramática, flags, erros e `--json` de CLI |
 | `code-review` | 3 | Revisão de diff por risco, com evidência |
-| `context-audit` | 8 | Auditoria de docs de agentes, prosa em checks e ablação A/B/C |
 | `setup` | 2 | Cria ou atualiza o `AGENTS.md` do projeto, preservando as regras locais |
-| `auditoria-de-contexto` | 1 | Auditoria de texto voltado a agentes, como wrapper fino sobre `hardmode/workflows/no-prose.md` |
+| `auditoria-de-contexto` | 8 | Auditoria de texto voltado a agentes, com inventário, checks e ablação A/B/C |
 | `plano-alinhado` | 2 | Plano por propostas numeradas antes de codar, com contexto recolhível por proposta |
 
-117 arquivos, servidos byte a byte como estão no repositório. A contagem vive em `tests/fixtures/skills-manifest.json`; testes e harness derivam dela em vez de repetir literais.
+124 arquivos, servidos byte a byte como estão no repositório. A contagem vive em `tests/fixtures/skills-manifest.json`; testes e harness derivam dela em vez de repetir literais.
 
 A skill `setup` publica o template do `AGENTS.md` que faz o agente carregar `vstack:hardmode` e `vstack:okf-open-knowledge-format` em todo turno. Ela só edita esse arquivo, dentro dos marcadores `<!-- vstack:start -->` / `<!-- vstack:end -->`, e preserva o resto do conteúdo do projeto.
+
+A skill `auditoria-de-contexto` é o kit executável do `hardmode/workflows/no-prose.md`: inventaria docs, converte prosa em tipos/lints/testes, bloqueia planos no CI e roda ablação A/B/C com juiz cego. Os scripts são stdlib e rodam no projeto do usuário, não no servidor.
 
 A skill `plano-alinhado` publica o modo de plano alinhado (lplan): cada escolha vira proposta numerada com contexto e alternativas, sem editar código até o usuário aceitar. A precedência dela contra o `hardmode` e a `requirements` está escrita no topo do `SKILL.md` dela. Origem e licença MIT estão em `VENDOR.md`.
 

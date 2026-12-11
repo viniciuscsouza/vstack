@@ -57,8 +57,10 @@ uv run pytest
 ## auditoria-de-contexto
 
 - Origem: skill local deste repositório (Vinicius Costa), MIT.
-- Conteúdo: `SKILL.md` único. É um wrapper fino sobre `hardmode/workflows/no-prose.md` (com `hardmode/playbooks/eval.md` para a ablação), sem repetir o procedimento; as salvaguardas do no-prose contra deletar regra operacional ou de segurança estão explícitas no wrapper.
-- A cópia em `.agents/skills/` é byte a byte igual à publicada; a igualdade é cobrada por `tests/test_local_skills_sync.py`.
+- Conteúdo (8): `SKILL.md`, `references/classification.md`, `references/ablation.md`, `templates/audit-report.md`, `templates/ablation-config.json`, `scripts/inventory_docs.py`, `scripts/guard_docs.py`, `scripts/context_ablation.py`.
+- Contrato: o procedimento canônico é `hardmode/workflows/no-prose.md` e a avaliação é `hardmode/playbooks/eval.md`; a skill adiciona o kit executável (inventário, guard de CI, snapshots A/B/C, relatório) e mantém as salvaguardas contra deletar regra operacional ou de segurança.
+- Os scripts são stdlib e não são executados pelo servidor; o agente copia para o projeto, revisa e roda.
+- A cópia em `.agents/skills/auditoria-de-contexto/` é byte a byte igual à publicada; a igualdade é cobrada por `tests/test_local_skills_sync.py`.
 
 ## Skills autorais locais
 

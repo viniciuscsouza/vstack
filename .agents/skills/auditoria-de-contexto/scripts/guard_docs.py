@@ -140,12 +140,12 @@ def main(argv: list[str] | None = None) -> int:
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     if violations:
-        print(f"context-audit: {len(violations)} violação(ões)", file=sys.stderr)
+        print(f"auditoria-de-contexto: {len(violations)} violação(ões)", file=sys.stderr)
         for violation in violations:
             print(f"  - {violation}", file=sys.stderr)
         return 1
 
-    print(f"context-audit: ok ({len(files)} arquivos rastreados; raiz dentro do orçamento)")
+    print(f"auditoria-de-contexto: ok ({len(files)} arquivos rastreados; raiz dentro do orçamento)")
     return 0
 
 
