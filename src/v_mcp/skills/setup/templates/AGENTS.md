@@ -36,6 +36,12 @@ hermes mcp add vstack --command uv --args --directory /caminho/para/vstack run v
 
 # Claude Code
 claude mcp add vstack -- v-mcp
+
+# VS Code: crie .vscode/mcp.json com o bloco abaixo
+# { "servers": { "vstack": { "type": "stdio", "command": "v-mcp" } } }
+
+# opencode: some ao opencode.json
+# { "mcp": { "vstack": { "type": "local", "command": ["v-mcp"], "enabled": true } } }
 ```
 
 Depois da conexão, comece de novo pela skill de entrada. Não continue a tarefa com o processo antigo.
@@ -45,10 +51,14 @@ Depois da conexão, comece de novo pela skill de entrada. Não continue a tarefa
 1. **`vstack:hardmode`** antes de qualquer trabalho de engenharia. É o motor de processo: playbook, checklist, princípios e verificação. Fica ativa pela sessão.
 2. **`vstack:okf-open-knowledge-format`** quando o trabalho produz ou consulta conhecimento durável: bundle, wiki, decisão registrada, documentação para agente.
 3. **`requirements`** quando o pedido é vago ou o critério de pronto não está claro. Roda antes do código.
-4. **`software-design`** quando a decisão cruza módulo, contrato, dado ou auth.
-5. **`frontend-design`** para tela, fluxo visual e acessibilidade. **`cli-design`** para comando, flag, ajuda e exit code.
-6. **`code-review`** antes de merge, com achado citado e veredito.
-7. **`setup`** para criar ou atualizar este arquivo sem perder as regras do projeto.
+4. **`plano-alinhado`** quando o usuário pede um `lplan` ou plano por propostas numeradas. Roda antes do código e suspende a autonomia do `hardmode` até ele responder `implementar` ou aceitar as propostas.
+5. **`software-design`** quando a decisão cruza módulo, contrato, dado ou auth.
+6. **`frontend-design`** para tela, fluxo visual e acessibilidade. **`cli-design`** para comando, flag, ajuda e exit code.
+7. **`code-review`** antes de merge, com achado citado e veredito.
+8. **`auditoria-de-contexto`** para enxugar texto voltado a agentes, convertendo regra verificável em check executável antes de podar prosa.
+9. **`setup`** para criar ou atualizar este arquivo sem perder as regras do projeto.
+
+Os nomes acima são os nomes exatos do catálogo. O prefixo `vstack:` nas duas primeiras é convenção de leitura deste template; `list_skills` devolve os nomes nus (`hardmode`, `okf-open-knowledge-format`).
 
 Leia só a skill que a tarefa pede, mais os arquivos que o `SKILL.md` referenciar. Não carregue o catálogo inteiro.
 

@@ -7,7 +7,10 @@ Pacote Python `v-mcp`, módulo `v_mcp`, console script `v-mcp`, versão `0.4.0`,
 ## Instalação
 
 ```bash
-# direto do repositório (o pacote ainda não está no PyPI)
+# direto do repositório, fixando a revisão da release (o pacote ainda não está no PyPI)
+uv tool install "git+https://github.com/viniciuscsouza/vstack@v0.3.0"
+
+# ou, sem fixar versão, a ponta do main
 uv tool install git+https://github.com/viniciuscsouza/vstack
 
 # ou, para trabalhar no servidor
@@ -46,12 +49,14 @@ Precedência da pasta de skills: `--skills-dir` → `V_MCP_SKILLS_DIR` → catá
 | `code-review` | 3 | Revisão de diff por risco, com evidência |
 | `context-audit` | 8 | Auditoria de docs de agentes, prosa em checks e ablação A/B/C |
 | `setup` | 2 | Cria ou atualiza o `AGENTS.md` do projeto, preservando as regras locais |
+| `auditoria-de-contexto` | 1 | Auditoria de texto voltado a agentes, como wrapper fino sobre `hardmode/workflows/no-prose.md` |
+| `plano-alinhado` | 2 | Plano por propostas numeradas antes de codar, com contexto recolhível por proposta |
 
-122 arquivos, servidos byte a byte como estão no repositório.
+117 arquivos, servidos byte a byte como estão no repositório. A contagem vive em `tests/fixtures/skills-manifest.json`; testes e harness derivam dela em vez de repetir literais.
 
 A skill `setup` publica o template do `AGENTS.md` que faz o agente carregar `vstack:hardmode` e `vstack:okf-open-knowledge-format` em todo turno. Ela só edita esse arquivo, dentro dos marcadores `<!-- vstack:start -->` / `<!-- vstack:end -->`, e preserva o resto do conteúdo do projeto.
 
-A skill `context-audit` audita o texto voltado a agentes, converte prosa mecânica em lint/tipo/teste, apaga planos e duplicatas e roda uma ablação A/B/C com juiz cego. Os scripts são stdlib e rodam no projeto do usuário, não no servidor.
+A skill `plano-alinhado` publica o modo de plano alinhado (lplan): cada escolha vira proposta numerada com contexto e alternativas, sem editar código até o usuário aceitar. A precedência dela contra o `hardmode` e a `requirements` está escrita no topo do `SKILL.md` dela. Origem e licença MIT estão em `VENDOR.md`.
 
 ## Skills over MCP
 
@@ -133,15 +138,24 @@ mcp_servers:
     #   V_MCP_SKILLS_DIR: "/caminho/para/skills"
 ```
 
+## Primeiro uso
+
+1. Confirme que `v-mcp --version` responde no terminal. Se não responder, o diretório do binário não está no `PATH` do host.
+2. Registre o servidor no host, com um dos blocos acima.
+3. Reinicie ou reconecte o host. Host aberto não relê configuração de MCP.
+4. Na primeira tarefa do projeto, peça para usar a skill `setup`. Ela grava o bloco gerenciado no `AGENTS.md` do projeto.
+5. Confira com `list_skills` (fallback) ou `skills/list` (extensão) se as 10 skills aparecem. Se o agente diz que o servidor não está conectado, volte ao passo 2.
+
 ## Verificação
 
 ```bash
-uv run pytest                                   # 64 testes: unidade, wire e preservação
-cd harness && npm install && npm test           # cliente TS oficial contra o binário Python
-uv build && python scripts/inspect_wheel.py dist/v_mcp-0.4.0-py3-none-any.whl
+uv run pytest                                   # unidade, wire stdio nas duas eras e preservação byte a byte
+cd harness && npm ci && npm test                # cliente TS oficial contra o binário Python
+uv build && uv run python scripts/inspect_wheel.py dist/v_mcp-*.whl
+uv run ruff check src/v_mcp tests scripts && uv run mypy src/v_mcp tests scripts
 ```
 
-O harness é a prova de interoperabilidade: `@modelcontextprotocol/client` 2.4.0 com `SkillsClient` fala stdio com o binário Python e exige `supported: true`, 9 skills, 122 arquivos com `verified: true`, `directoryRead`, o template `skill://setup/templates/AGENTS.md` com os dois nomes de skill, fallback funcionando e recusa de `skill://hardmode/../package.json`.
+O harness é a prova de interoperabilidade: `@modelcontextprotocol/client` 2.4.0 com `SkillsClient` fala stdio com o binário Python e exige `supported: true`, o catálogo do manifesto dourado com `verified: true` em cada arquivo, `directoryRead`, o template `skill://setup/templates/AGENTS.md` com os dois nomes de skill, fallback funcionando e recusa de `skill://hardmode/../package.json`. As contagens do harness derivam de `tests/fixtures/skills-manifest.json`; a versão conferida é a que o próprio binário reporta em `--version`. Com `V_MCP_BIN` apontando para um binário instalado, o harness testa o artefato distribuído em vez da árvore-fonte, que é o modo usado na CI.
 
 Prova manual da extensão, sem cliente especial:
 
@@ -159,7 +173,7 @@ src/v_mcp/
 ├── frontmatter.py      # frontmatter YAML do SKILL.md
 ├── uri.py              # URIs skill://
 ├── _vendor/            # módulos de protocolo do SDK oficial (ver ATTRIBUTION.md)
-└── skills/             # as 9 skills vendorizadas (122 arquivos)
+└── skills/             # as 10 skills publicadas (117 arquivos)
 tests/                  # pytest: catálogo, fio, CLI, preservação byte a byte
 harness/                # cliente TypeScript oficial (dev, fora do pacote)
 scripts/                # manifesto dourado, re-vendorização, inspeção do wheel
@@ -168,16 +182,26 @@ LICENSES/               # texto de licença de material vendorizado (Apache-2.0)
 
 ## Adicionar uma skill
 
-1. Crie `src/v_mcp/skills/<nome>/SKILL.md`. O nome da pasta precisa ser igual ao `name` do frontmatter.
-2. Frontmatter com `name` e `description`; `metadata` só aceita strings.
+1. Crie `src/v_mcp/skills/<nome>/SKILL.md` (e a cópia local em `.agents/skills/<nome>/` quando a skill também for usada neste repo). O nome da pasta precisa ser igual ao `name` do frontmatter. Siga o esqueleto das skills autorais: `name`, `description` entre aspas, `version`, `author`, `license` e `metadata` com `tags`/`related_skills` em strings.
+2. Frontmatter com `name` e `description`; `metadata` só aceita strings e todo valor precisa ser representável em JSON.
 3. Arquivos de apoio em subpastas (`references/`, `templates/`, `scripts/`), referenciados por caminho relativo no `SKILL.md`.
-4. Rode `uv run pytest` e o harness. O teste percorre o catálogo e confere tamanho e digest de cada arquivo, além de exigir a lista exata de skills.
+4. Commite a skill primeiro. Depois regenere o manifesto dourado a partir do commit, que vira a fonte única das contagens para testes e harness:
+
+    ```bash
+    uv run python scripts/skills_manifest.py --rev HEAD --prefix src/v_mcp/skills --out tests/fixtures/skills-manifest.json
+    ```
+
+    Antes do commit, `--worktree` gera o manifesto da árvore em disco, com `source_rev` sufixado em `-worktree`.
+5. Registre origem e licença em `VENDOR.md` (e `LICENSES/` quando for material de terceiro). Skill sem licença localizada não entra no catálogo publicado.
+6. Atualize o roteamento: tabela do catálogo acima, template do `setup` quando a skill for roteável pelo consumidor, e `docs/` com entrada no `docs/log.md`.
+7. Rode a verificação completa: `uv run pytest`, harness, `bash src/v_mcp/skills/hardmode/scripts/validate-hardmode.sh` e `bash .agents/skills/okf-open-knowledge-format/scripts/validate.sh docs`. A igualdade byte a byte entre `.agents/skills/` e `src/v_mcp/skills/` nas skills compartilhadas é cobrada por `tests/test_local_skills_sync.py`.
 
 ## Limites conhecidos
 
 - Somente stdio. Não há transporte HTTP/SSE, nem `--host`/`--port`.
 - O servidor lê o catálogo uma vez no startup. Editar uma skill exige reiniciar o processo; um arquivo alterado com o processo vivo é recusado, não servido.
 - `mcp==2.3.0` é pin duro: `_vendor/` depende da forma exata das APIs dessa versão.
+- Python suportado: 3.12 e 3.13 (`requires-python >=3.12,<3.14`, matriz da CI).
 - Sem publicação no PyPI.
 
 ## Procedência e licença

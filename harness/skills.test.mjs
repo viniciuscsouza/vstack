@@ -1,33 +1,44 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { Client } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-const EXPECTED = {
-  "cli-design": 3,
-  "code-review": 3,
-  "context-audit": 8,
-  "frontend-design": 3,
-  hardmode: 90,
-  "okf-open-knowledge-format": 7,
-  requirements: 3,
-  setup: 2,
-  "software-design": 3,
-};
-const TOTAL_FILES = 122;
-const REPO = new URL("..", import.meta.url).pathname;
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+
+// The golden manifest is the single source for the expected catalog shape:
+// per-skill file counts and the total both derive from it, so adding a skill
+// updates the expectations by regenerating the manifest, not by editing here.
+const golden = JSON.parse(
+  readFileSync(new URL("../tests/fixtures/skills-manifest.json", import.meta.url), "utf8"),
+);
+const EXPECTED = {};
+for (const path of Object.keys(golden.files)) {
+  const name = path.split("/")[0];
+  EXPECTED[name] = (EXPECTED[name] ?? 0) + 1;
+}
+const TOTAL_FILES = golden.file_count;
 
 /** How to start the server: `V_MCP_BIN` (a path) or `uv run v-mcp` from the repo. */
-function transport(env = {}) {
+function serverCommand() {
   const bin = process.env.V_MCP_BIN;
-  return new StdioClientTransport(
-    bin
-      ? { command: bin, args: [], cwd: REPO, env: { ...process.env, ...env } }
-      : { command: "uv", args: ["run", "--quiet", "v-mcp"], cwd: REPO, env: { ...process.env, ...env } },
-  );
+  return bin
+    ? { command: bin, args: [] }
+    : { command: "uv", args: ["run", "--quiet", "v-mcp"] };
+}
+
+const SERVER_VERSION = execFileSync(serverCommand().command, [...serverCommand().args, "--version"], {
+  cwd: REPO,
+  encoding: "utf8",
+}).trim();
+
+function transport() {
+  const { command, args } = serverCommand();
+  return new StdioClientTransport({ command, args, cwd: REPO, env: { ...process.env } });
 }
 
 /**
@@ -61,10 +72,10 @@ describe("official client, modern era (server/discover)", () => {
     assert.equal(skills.supported, true);
     assert.equal(skills.directoryRead, true);
     assert.equal(client.getServerVersion().name, "v-mcp");
-    assert.equal(client.getServerVersion().version, "0.4.0");
+    assert.equal(client.getServerVersion().version, SERVER_VERSION);
   });
 
-  test("lists the nine skills with the published file counts", async () => {
+  test("lists the skills in the golden manifest with their file counts", async () => {
     const listed = await skills.list();
     const counts = Object.fromEntries(
       listed.skills.map((entry) => [entry.frontmatter.name, entry.resources.length]),
@@ -86,7 +97,7 @@ describe("official client, modern era (server/discover)", () => {
     }
   });
 
-  test("every one of the 122 files reads back verified", async () => {
+  test("every file in the golden manifest reads back verified", async () => {
     const { skills: listed } = await skills.list();
     let checked = 0;
     for (const entry of listed) {
@@ -174,7 +185,7 @@ describe("official client, legacy era (default handshake)", () => {
       (await client.callTool({ name: "read_skill", arguments: { name: "hardmode" } })).content[0].text,
     );
     assert.match(skill.content, /^---\nname: hardmode\n/);
-    assert.equal(skill.files.length, 90);
+    assert.equal(skill.files.length, EXPECTED.hardmode);
     assert.ok(skill.files.some((file) => file.uri === "skill://hardmode/worker.md"));
 
     const worker = JSON.parse(
@@ -207,9 +218,6 @@ describe("official client, legacy era (default handshake)", () => {
   });
 });
 
-test("the installed console script reports its version", () => {
-  const output = process.env.V_MCP_BIN
-    ? execFileSync(process.env.V_MCP_BIN, ["--version"], { encoding: "utf8" })
-    : execFileSync("uv", ["run", "--quiet", "v-mcp", "--version"], { cwd: REPO, encoding: "utf8" });
-  assert.equal(output.trim(), "0.4.0");
+test("the console script reports the server version", () => {
+  assert.equal(SERVER_VERSION.length > 0, true);
 });

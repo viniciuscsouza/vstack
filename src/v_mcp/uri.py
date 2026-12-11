@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-__all__ = ["SCHEME", "encode_segment", "skill_uri", "MANIFEST"]
+__all__ = ["MANIFEST", "SCHEME", "encode_segment", "skill_uri"]
 
 SCHEME = "skill://"
 MANIFEST = "SKILL.md"

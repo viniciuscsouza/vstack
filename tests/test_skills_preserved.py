@@ -15,13 +15,11 @@ from pathlib import Path
 
 from v_mcp.catalog import Catalog
 
-EXPECTED_FILES = 122
-
 
 def test_the_manifest_covers_every_published_file(catalog: Catalog, golden: dict) -> None:
     files = golden["files"]
     assert isinstance(files, dict)
-    assert golden["file_count"] == EXPECTED_FILES
+    assert golden["file_count"] == len(files)
     assert set(files) == {f"{skill.name}/{entry.path}" for skill in catalog.skills for entry in skill.files}
 
 
@@ -33,7 +31,10 @@ def test_every_path_keeps_its_size_and_digest(catalog: Catalog, golden: dict) ->
     for skill in catalog.skills:
         for entry in skill.files:
             key = f"{skill.name}/{entry.path}"
-            expected = recorded[key]
+            expected = recorded.get(key)
+            if expected is None:
+                mismatches.append(key)
+                continue
             data, _ = catalog.read(entry)
             digest = hashlib.sha256(data).hexdigest()
             if (digest, len(data)) != (expected["sha256"], expected["size"]):
@@ -46,6 +47,11 @@ def test_no_file_was_added_or_dropped(skills_dir: Path, golden: dict) -> None:
     on_disk = {
         path.relative_to(skills_dir).as_posix()
         for path in skills_dir.rglob("*")
-        if path.is_file() and not any(part.startswith(".") for part in path.parts)
+        if path.is_file()
+        and path.suffix != ".pyc"
+        and not any(
+            part.startswith(".") or part == "__pycache__"
+            for part in path.relative_to(skills_dir).parts
+        )
     }
     assert on_disk == set(golden["files"])

@@ -35,7 +35,7 @@ O port de TypeScript para Python não tocou no conteúdo: os 109 arquivos foram 
 Para atualizar, copie a pasta de um checkout de `fabricioctelles/skills` sobre `src/v_mcp/skills/okf-open-knowledge-format/`, reaplique o achatamento do frontmatter e rode:
 
 ```bash
-uv run python scripts/skills_manifest.py --rev HEAD --out tests/fixtures/skills-manifest.json
+uv run python scripts/skills_manifest.py --rev HEAD --prefix src/v_mcp/skills --out tests/fixtures/skills-manifest.json
 uv run pytest
 (cd harness && npm test)
 ```
@@ -47,12 +47,22 @@ uv run pytest
 - Alterações locais: a primeira versão do template nasceu do `AGENTS.md` usado para configurar um projeto consumidor; foi portabilizada (sem caminho absoluto de perfil) e passou a cercar o bloco gerenciado com `<!-- vstack:start -->` / `<!-- vstack:end -->`.
 - Contrato: a skill só edita o `AGENTS.md` do projeto, dentro dos marcadores. O teste do harness lê `skill://setup/templates/AGENTS.md` e exige os dois nomes de skill (`vstack:hardmode`, `vstack:okf-open-knowledge-format`).
 
-## context-audit
+## plano-alinhado
+
+- Origem: https://github.com/lucasmeijer/lucas-skills, pasta `skills/lplan/`, commit `fef030e782c9acc4304d5bbbf185610fb03f0bd9` (o mesmo travado em `skills-lock.json`).
+- Licença: MIT, conforme declaração do mantenedor deste repositório em 2026-12-11. O upstream não traz arquivo de licença nesse commit, então esta seção é o registro da licença aplicada à cópia publicada; não há texto de terceiro em `LICENSES/` para esta skill.
+- Conteúdo: `SKILL.md` (tradução/adaptação do `lplan` upstream, com `license: MIT` no frontmatter) e `fallback-render.html` (template do modo de apresentação em fallback).
+- Alterações locais: seção "Estado e precedência" no topo do `SKILL.md`, que fixa a precedência contra o `hardmode` e contra a skill `requirements`. A cópia em `.agents/skills/` é byte a byte igual à publicada; a igualdade é cobrada por `tests/test_local_skills_sync.py`.
+
+## auditoria-de-contexto
 
 - Origem: skill local deste repositório (Vinicius Costa), MIT.
-- Conteúdo: `SKILL.md`, `references/classification.md`, `references/ablation.md`, `templates/audit-report.md`, `templates/ablation-config.json`, `scripts/inventory_docs.py`, `scripts/guard_docs.py`, `scripts/context_ablation.py`.
-- Contrato: inventaria docs/regras, classifica em quatro grupos, aplica checks antes da poda, reduz o arquivo raiz a roteador e roda ablação A/B/C com juiz cego. Os scripts são stdlib e não são executados pelo servidor; o agente copia para o projeto, revisa e roda.
-- Alterações locais: primeira versão, escrita para o vstack. O script de ablação remove `.git`, exclui o próprio config e neutraliza o bundle do juiz; o guard bloqueia planos rastreados e orçamento de raiz.
+- Conteúdo: `SKILL.md` único. É um wrapper fino sobre `hardmode/workflows/no-prose.md` (com `hardmode/playbooks/eval.md` para a ablação), sem repetir o procedimento; as salvaguardas do no-prose contra deletar regra operacional ou de segurança estão explícitas no wrapper.
+- A cópia em `.agents/skills/` é byte a byte igual à publicada; a igualdade é cobrada por `tests/test_local_skills_sync.py`.
+
+## Skills autorais locais
+
+`requirements`, `software-design`, `frontend-design`, `cli-design` e `code-review` são de autoria de Vinicius Costa, MIT, sem upstream. A proveniência de cada uma é o histórico deste repositório; alterações locais são os commits que as tocam. A skill `setup` está na seção própria acima.
 
 ## Módulos de protocolo
 

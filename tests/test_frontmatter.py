@@ -10,17 +10,13 @@ from v_mcp.frontmatter import FrontmatterError, parse_frontmatter, split_markdow
 
 SKILLS = Path(__file__).resolve().parent.parent / "src" / "v_mcp" / "skills"
 
-EXPECTED_NAMES = [
-    "cli-design",
-    "code-review",
-    "context-audit",
-    "frontend-design",
-    "hardmode",
-    "okf-open-knowledge-format",
-    "requirements",
-    "setup",
-    "software-design",
-]
+def _skill_names() -> list[str]:
+    return sorted(
+        path.parent.name for path in SKILLS.glob("*/SKILL.md") if path.is_file()
+    )
+
+
+EXPECTED_NAMES = _skill_names()
 
 
 def test_every_vendored_skill_declares_its_folder_name() -> None:
@@ -70,8 +66,17 @@ def test_values_are_json_representable() -> None:
         ("---\n- a\n- b\n---\n", "mapping"),
         ("---\nname: demo\ndescription: 2026-12-06\n---\n", "not JSON"),
         ("---\nname: demo\ndescription: x\nbroken: [\n---\n", "not valid YAML"),
+        ("---\n123: x\nname: demo\n---\n", "not a string"),
+        ("---\nname: demo\ndescription: x\nscore: .nan\n---\n", "not JSON"),
+        ("---\nname: first\nname: second\ndescription: x\n---\n", "repeats the key"),
     ],
 )
 def test_refuses_frontmatter_that_cannot_be_published(text: str, message: str) -> None:
     with pytest.raises(FrontmatterError, match=message):
+        parse_frontmatter(text)
+
+
+def test_deeply_nested_frontmatter_is_refused_not_a_crash() -> None:
+    text = "---\nname: " + "[" * 500 + "]" * 500 + "\ndescription: x\n---\n"
+    with pytest.raises(FrontmatterError, match="not valid YAML"):
         parse_frontmatter(text)

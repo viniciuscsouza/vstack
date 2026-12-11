@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parent.parent
 def run(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "v_mcp", *args],
+        check=False,
         capture_output=True,
         text=True,
         timeout=60,
@@ -27,7 +28,7 @@ def run(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedPr
 def test_version_is_the_package_version() -> None:
     result = run("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == __version__ == "0.4.0"
+    assert result.stdout.strip() == __version__
     assert result.stderr == ""
 
 

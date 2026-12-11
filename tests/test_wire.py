@@ -15,23 +15,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+from pathlib import Path
 
 import pytest
-
 from rpc import StdioServer
 
-EXPECTED = {
-    "cli-design": 3,
-    "code-review": 3,
-    "context-audit": 8,
-    "frontend-design": 3,
-    "hardmode": 90,
-    "okf-open-knowledge-format": 7,
-    "requirements": 3,
-    "setup": 2,
-    "software-design": 3,
-}
-TOTAL = 122
+from v_mcp import __version__
+
+pytestmark = [pytest.mark.wire, pytest.mark.slow]
+
 EXT_ID = "io.modelcontextprotocol/skills"
 
 
@@ -55,16 +48,16 @@ def modern():
 def test_initialize_reports_the_server_and_its_surfaces(legacy: StdioServer) -> None:
     result = legacy.initialize_result
     assert result["serverInfo"]["name"] == "v-mcp"
-    assert result["serverInfo"]["version"] == "0.4.0"
+    assert result["serverInfo"]["version"] == __version__
     assert result["protocolVersion"] == "2025-11-25"
     assert "tools" in result["capabilities"]
     assert "resources" in result["capabilities"]
     assert result["capabilities"]["extensions"] == {EXT_ID: {"directoryRead": True}}
 
 
-def test_legacy_extension_serves_the_catalog(legacy: StdioServer) -> None:
+def test_legacy_extension_serves_the_catalog(legacy: StdioServer, expected_counts: dict[str, int]) -> None:
     listing = legacy.request("skills/list")
-    assert {entry["frontmatter"]["name"]: len(entry["resources"]) for entry in listing["skills"]} == EXPECTED
+    assert {entry["frontmatter"]["name"]: len(entry["resources"]) for entry in listing["skills"]} == expected_counts
 
     read = legacy.request("resources/read", {"uri": "skill://hardmode/SKILL.md"})
     assert read["contents"][0]["text"].startswith("---\nname: hardmode\n")
@@ -81,22 +74,24 @@ def test_legacy_tools_are_read_only_and_named_for_the_host(legacy: StdioServer) 
         assert annotations["title"].strip()
 
 
-def test_legacy_list_skills_matches_the_catalog(legacy: StdioServer) -> None:
+def test_legacy_list_skills_matches_the_catalog(legacy: StdioServer, expected_counts: dict[str, int]) -> None:
     result = legacy.call_tool("list_skills", {})
     assert result["isError"] is not True
     catalog = json.loads(result["content"][0]["text"])
-    assert {item["name"]: item["files"] for item in catalog} == EXPECTED
-    assert len(catalog) == 9
+    assert {item["name"]: item["files"] for item in catalog} == expected_counts
+    assert len(catalog) == len(expected_counts)
     for item in catalog:
         assert item["uri"] == f"skill://{item['name']}/SKILL.md"
 
 
-def test_legacy_reads_every_published_file_with_matching_bytes(legacy: StdioServer) -> None:
+def test_legacy_reads_every_published_file_with_matching_bytes(
+    legacy: StdioServer, expected_counts: dict[str, int]
+) -> None:
     catalog = json.loads(legacy.call_tool("list_skills", {})["content"][0]["text"])
     checked = 0
     for item in catalog:
         manifest = json.loads(legacy.call_tool("read_skill", {"name": item["name"]})["content"][0]["text"])
-        assert len(manifest["files"]) == EXPECTED[item["name"]]
+        assert len(manifest["files"]) == expected_counts[item["name"]]
         for file in manifest["files"]:
             payload = legacy.call_tool("read_skill_file", {"uri": file["uri"]})
             assert payload.get("isError") is not True, file["uri"]
@@ -105,7 +100,7 @@ def test_legacy_reads_every_published_file_with_matching_bytes(legacy: StdioServ
             assert len(data) == file["size"], file["uri"]
             assert "sha256:" + hashlib.sha256(data).hexdigest() == file["digest"], file["uri"]
             checked += 1
-    assert checked == TOTAL
+    assert checked == sum(expected_counts.values())
 
 
 @pytest.mark.parametrize(
@@ -142,15 +137,15 @@ def test_discover_declares_the_skills_extension(modern: StdioServer) -> None:
     assert result["cacheScope"] == "private"
 
 
-def test_skills_list_carries_the_full_manifest(modern: StdioServer) -> None:
+def test_skills_list_carries_the_full_manifest(modern: StdioServer, expected_counts: dict[str, int]) -> None:
     result = modern.modern("skills/list")
     assert result["resultType"] == "complete"
     assert result["ttlMs"] == 0
     assert result["cacheScope"] == "private"
 
     entries = result["skills"]
-    assert {entry["frontmatter"]["name"]: len(entry["resources"]) for entry in entries} == EXPECTED
-    assert sum(len(entry["resources"]) for entry in entries) == TOTAL
+    assert {entry["frontmatter"]["name"]: len(entry["resources"]) for entry in entries} == expected_counts
+    assert sum(len(entry["resources"]) for entry in entries) == sum(expected_counts.values())
     for entry in entries:
         published = [resource["uri"] for resource in entry["resources"]]
         assert published == sorted(published)
@@ -170,7 +165,9 @@ def test_skills_get_returns_the_same_entry(modern: StdioServer) -> None:
         modern.modern("skills/get", {"uri": "skill://nope/SKILL.md"})
 
 
-def test_resources_read_returns_verified_bytes_for_every_file(modern: StdioServer) -> None:
+def test_resources_read_returns_verified_bytes_for_every_file(
+    modern: StdioServer, expected_counts: dict[str, int]
+) -> None:
     entries = modern.modern("skills/list")["skills"]
     checked = 0
     for entry in entries:
@@ -183,7 +180,7 @@ def test_resources_read_returns_verified_bytes_for_every_file(modern: StdioServe
             assert len(data) == resource["size"], resource["uri"]
             assert "sha256:" + hashlib.sha256(data).hexdigest() == resource["digest"], resource["uri"]
             checked += 1
-    assert checked == TOTAL
+    assert checked == sum(expected_counts.values())
 
 
 def test_directory_read_lists_direct_children(modern: StdioServer) -> None:
@@ -209,6 +206,10 @@ def test_directory_read_lists_direct_children(modern: StdioServer) -> None:
 def test_a_cursor_this_server_never_issues_is_rejected(modern: StdioServer) -> None:
     with pytest.raises(AssertionError, match="página"):
         modern.modern("skills/list", {"cursor": "after:skill://hardmode/SKILL.md"})
+    with pytest.raises(AssertionError, match="página"):
+        modern.modern(
+            "resources/directory/read", {"uri": "skill://hardmode", "cursor": "after:skill://hardmode/SKILL.md"}
+        )
 
 
 def test_reading_a_directory_as_a_resource_says_so(modern: StdioServer) -> None:
@@ -224,3 +225,34 @@ def test_stdout_only_carries_json_rpc(legacy: StdioServer, modern: StdioServer) 
         assert server.stdout_lines
         for line in server.stdout_lines:
             assert json.loads(line)["jsonrpc"] == "2.0", line
+
+
+def _tampered_requirements(tmp_path: Path, skills_dir: Path) -> Path:
+    root = tmp_path / "skills"
+    shutil.copytree(skills_dir / "requirements", root / "requirements")
+    return root
+
+
+def test_a_tampered_file_is_a_legible_tool_error(tmp_path: Path, skills_dir: Path) -> None:
+    root = _tampered_requirements(tmp_path, skills_dir)
+    with StdioServer("--skills-dir", str(root)) as server:
+        server.initialize_legacy()
+        (root / "requirements" / "SKILL.md").write_text(
+            "---\nname: requirements\ndescription: adulterado\n---\ncorpo novo\n", encoding="utf-8"
+        )
+        result = server.call_tool("read_skill_file", {"uri": "skill://requirements/SKILL.md"})
+        assert result["isError"] is True
+        text = result["content"][0]["text"]
+        assert "changed since the catalog was loaded" in text
+        assert str(tmp_path) not in text
+
+
+def test_a_tampered_file_is_an_internal_error_for_resources(tmp_path: Path, skills_dir: Path) -> None:
+    root = _tampered_requirements(tmp_path, skills_dir)
+    with StdioServer("--skills-dir", str(root)) as server:
+        server.discover_modern()
+        (root / "requirements" / "SKILL.md").write_text(
+            "---\nname: requirements\ndescription: adulterado\n---\ncorpo novo\n", encoding="utf-8"
+        )
+        with pytest.raises(AssertionError, match="changed since the catalog was loaded"):
+            server.modern("resources/read", {"uri": "skill://requirements/SKILL.md"})

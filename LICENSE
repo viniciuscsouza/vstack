@@ -22,10 +22,14 @@ SOFTWARE.
 
 ---
 
-O diretório skills/hardmode/ é um port do pstack, de Lauren Tan, distribuído
-sob a licença MIT. O diretório skills/okf-open-knowledge-format/ vem de
+O diretório `src/v_mcp/skills/hardmode/` é um port do pstack, de Lauren Tan, distribuído
+sob a licença MIT. O diretório `src/v_mcp/skills/okf-open-knowledge-format/` vem de
 fabricioctelles/skills e é distribuído sob a licença Apache-2.0; o texto
-integral está em LICENSES/Apache-2.0.txt. As skills/requirements/,
-skills/software-design/, skills/frontend-design/, skills/cli-design/,
-skills/code-review/ e skills/setup/ são de autoria de Vinicius Costa,
-também MIT.
+integral está em LICENSES/Apache-2.0.txt. As skills em
+`src/v_mcp/skills/requirements/`, `src/v_mcp/skills/software-design/`,
+`src/v_mcp/skills/frontend-design/`, `src/v_mcp/skills/cli-design/`,
+`src/v_mcp/skills/code-review/`, `src/v_mcp/skills/setup/` e
+`src/v_mcp/skills/auditoria-de-contexto/` são de autoria de Vinicius Costa,
+também MIT. O diretório `src/v_mcp/skills/plano-alinhado/` é adaptação de
+lucasmeijer/lucas-skills (commit `fef030e`), distribuído sob MIT conforme
+declaração do mantenedor em 2026-12-11; ver `VENDOR.md`.

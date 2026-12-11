@@ -10,30 +10,23 @@ import pytest
 
 from v_mcp.catalog import Catalog, CatalogError, load_catalog
 
-EXPECTED_FILES = {
-    "cli-design": 3,
-    "code-review": 3,
-    "context-audit": 8,
-    "frontend-design": 3,
-    "hardmode": 90,
-    "okf-open-knowledge-format": 7,
-    "requirements": 3,
-    "setup": 2,
-    "software-design": 3,
-}
 
-
-def test_publishes_nine_skills_with_their_file_counts(catalog: Catalog) -> None:
-    assert {skill.name: len(skill.files) for skill in catalog.skills} == EXPECTED_FILES
-    assert sum(EXPECTED_FILES.values()) == 122
-    assert len(catalog.files()) == 122
+def test_publishes_the_skills_in_the_golden_manifest(
+    catalog: Catalog, expected_counts: dict[str, int]
+) -> None:
+    assert {skill.name: len(skill.files) for skill in catalog.skills} == expected_counts
+    assert len(catalog.files()) == sum(expected_counts.values())
 
 
 def test_entries_are_sorted_by_uri_and_include_the_manifest(catalog: Catalog) -> None:
     uris = [str(entry.uri) for entry in catalog.entries()]
     assert uris == sorted(uris)
     for skill in catalog.skills:
-        published = {str(resource.uri) for resource in skill.entry.resources}
+        published = set()
+        for resource in skill.entry.resources:
+            uri = getattr(resource, "uri", None)
+            if uri is not None:
+                published.add(str(uri))
         assert skill.uri in published
 
 
@@ -139,3 +132,135 @@ def test_an_empty_directory_is_an_error(tmp_path: Path) -> None:
 def test_a_missing_directory_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(CatalogError, match="not found"):
         load_catalog(tmp_path / "missing")
+
+
+def _write_skill(root: Path, name: str = "demo") -> Path:
+    skill = root / name
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(
+        f'---\nname: {name}\ndescription: "demo"\n---\nbody\n', encoding="utf-8"
+    )
+    return skill
+
+
+def test_a_binary_file_is_published_and_read_as_bytes(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    skill = _write_skill(root)
+    payload = b"\x00\xff\xfe binary \x80"
+    (skill / "blob.bin").write_bytes(payload)
+
+    catalog = load_catalog(root)
+    entry = catalog.file("skill://demo/blob.bin")
+    assert entry is not None and entry.is_text is False
+    data, text = catalog.read(entry)
+    assert data == payload
+    assert text is None
+
+
+def test_a_symlink_inside_a_skill_is_not_published(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    skill = _write_skill(root)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("fora da skill\n", encoding="utf-8")
+    (skill / "linked.txt").symlink_to(outside)
+
+    catalog = load_catalog(root)
+    assert [entry.path for entry in catalog.skills[0].files] == ["SKILL.md"]
+
+
+def test_a_symlinked_skill_manifest_is_refused(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    skill = root / "demo"
+    skill.mkdir(parents=True)
+    real = tmp_path / "real-SKILL.md"
+    real.write_text('---\nname: demo\ndescription: "demo"\n---\n', encoding="utf-8")
+    (skill / "SKILL.md").symlink_to(real)
+
+    with pytest.raises(CatalogError, match="symlink"):
+        load_catalog(root)
+
+
+def test_an_invalid_folder_name_is_an_error(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    _write_skill(root, name="Bad_Name")
+
+    with pytest.raises(CatalogError, match="folder name"):
+        load_catalog(root)
+
+
+def test_the_size_limit_is_enforced_from_the_files_on_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import v_mcp.catalog as catalog_module
+
+    monkeypatch.setattr(catalog_module, "MAX_TOTAL_SIZE", 10)
+    root = tmp_path / "skills"
+    _write_skill(root)
+
+    with pytest.raises(CatalogError, match="exceeds the 10-byte limit"):
+        load_catalog(root)
+
+
+def test_entries_are_copies_not_the_catalog_objects(catalog: Catalog) -> None:
+    entry = catalog.entries()[0]
+    entry.frontmatter["__probe__"] = 1
+    assert isinstance(entry.resources, list)
+    entry.resources.clear()
+
+    fresh = catalog.entries()[0]
+    assert "__probe__" not in fresh.frontmatter
+    assert fresh.resources
+    assert "__probe__" not in catalog.skills[0].frontmatter
+    with pytest.raises(TypeError):
+        catalog.skills[0].frontmatter["__probe__"] = 1  # type: ignore[index]
+
+
+def test_bytecode_is_never_published(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    skill = _write_skill(root)
+    cache = skill / "__pycache__"
+    cache.mkdir()
+    (cache / "mod.cpython-312.pyc").write_bytes(b"\xa7\r\r\n")
+    (skill / "loose.pyc").write_bytes(b"\xa7\r\r\n")
+
+    loaded = load_catalog(root)
+    assert [entry.path for entry in loaded.skills[0].files] == ["SKILL.md"]
+
+
+def test_the_size_limit_refuses_before_reading_the_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import v_mcp.catalog as catalog_module
+
+    monkeypatch.setattr(catalog_module, "MAX_TOTAL_SIZE", 10)
+    root = tmp_path / "skills"
+    _write_skill(root)
+
+    reads: list[str] = []
+    original = Path.read_text
+
+    def counting(self: Path, encoding: str | None = None, errors: str | None = None) -> str:
+        if self.name == "SKILL.md":
+            reads.append(self.name)
+        return original(self, encoding=encoding, errors=errors)
+
+    monkeypatch.setattr(Path, "read_text", counting)
+    with pytest.raises(CatalogError, match="exceeds the 10-byte limit"):
+        load_catalog(root)
+    assert reads == []
+
+
+def test_server_instructions_cover_every_published_skill(catalog: Catalog) -> None:
+    from v_mcp.server import _SKILL_NOTES, _instructions
+
+    names = {skill.name for skill in catalog.skills}
+    assert names <= set(_SKILL_NOTES)
+    text = _instructions(catalog)
+    for name in names:
+        assert name in text
+
+
+def test_setup_template_routes_every_published_skill(catalog: Catalog, skills_dir: Path) -> None:
+    template = (skills_dir / "setup" / "templates" / "AGENTS.md").read_text(encoding="utf-8")
+    for skill in catalog.skills:
+        assert skill.name in template, skill.name

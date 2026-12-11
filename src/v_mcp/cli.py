@@ -7,6 +7,7 @@ diagnostic goes to stderr.
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sys
 from collections.abc import Sequence
@@ -53,6 +54,8 @@ def _skills_dir(explicit: Path | None) -> Path | None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    logging.basicConfig(level=logging.WARNING, format="v-mcp: %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("v_mcp").setLevel(logging.INFO)
     try:
         server = build_server(_skills_dir(args.skills_dir))
     except CatalogError as exc:
