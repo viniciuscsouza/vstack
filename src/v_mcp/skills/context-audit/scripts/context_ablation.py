@@ -63,6 +63,13 @@ STRIP_DIRS = {
     ".cache",
     "coverage",
     "__pycache__",
+    ".context-ablation",
+}
+
+DEFAULT_EXCLUDE = {
+    ".context-audit/inventory.json",
+    ".context-audit/inventory-before.json",
+    ".context-audit/inventory-after.json",
 }
 
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b", re.IGNORECASE)
@@ -112,11 +119,19 @@ def sanitize(text: str) -> str:
 
 def copy_repo(root: Path, dest: Path, out: Path, strip: set[str], exclude: set[str]) -> None:
     out_rel = out.relative_to(root) if out.is_relative_to(root) else None
+    out_parent = (root / out_rel).parent if out_rel is not None else None
+    exclude_rel = {norm(path) for path in exclude}
 
     def ignore(directory: str, names: list[str]) -> set[str]:
-        ignored = {name for name in names if name in strip or name in exclude}
-        if Path(directory).resolve() == root and out_rel is not None:
-            ignored.add(out_rel.parts[0])
+        path = Path(directory).resolve()
+        rel_dir = norm(path.relative_to(root).as_posix()) if path.is_relative_to(root) else ""
+        ignored: set[str] = set()
+        for name in names:
+            rel = f"{rel_dir}/{name}" if rel_dir else name
+            if name in strip or rel in exclude_rel:
+                ignored.add(name)
+        if out_rel is not None and path == out_parent:
+            ignored.add(out_rel.name)
         return ignored
 
     shutil.copytree(root, dest, ignore=ignore, symlinks=False)
@@ -285,10 +300,10 @@ def main(argv: list[str] | None = None) -> int:
     globs = list(config.get("doc_globs", DOC_GLOBS))
     preserve = list(config.get("preserve", [".gitignore", "LICENSE", "LICENSE.md"]))
     strip = set(config.get("strip", [])) | STRIP_DIRS
-    exclude = set(config.get("exclude", []))
+    exclude = set(config.get("exclude", [])) | DEFAULT_EXCLUDE
     config_path = Path(args.config).resolve()
-    if config_path.is_relative_to(root) and config_path.parent == root:
-        exclude.add(config_path.name)
+    if config_path.is_relative_to(root):
+        exclude.add(config_path.relative_to(root).as_posix())
 
     manifest: dict[str, Any] = {"root": str(root), "conditions": {}, "replicas": replicas}
     snapshots: list[tuple[str, int, Path, list[str], list[str]]] = []
