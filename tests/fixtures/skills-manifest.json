@@ -1,5 +1,5 @@
 {
-  "file_count": 114,
+  "file_count": 122,
   "files": {
     "cli-design/SKILL.md": {
       "sha256": "8c9d421e5fb8c6de7001efd36c77b57a5bff0c8391fe1c04cd82327bd35d89ab",
@@ -24,6 +24,38 @@
     "code-review/templates/finding.md": {
       "sha256": "08095c065dce52db789173f3090b208704adbd91e569052a980498e28a087475",
       "size": 2539
+    },
+    "context-audit/SKILL.md": {
+      "sha256": "9d197c8458bc6796ff9ceac3bb00297a9111638d8eae4a3c95e133db0fddf2cd",
+      "size": 7665
+    },
+    "context-audit/references/ablation.md": {
+      "sha256": "5db7814e41d3ef86346ac54d7d99ffefe5d9e253dc7d6f7b4c811eca8c7f2bbf",
+      "size": 4997
+    },
+    "context-audit/references/classification.md": {
+      "sha256": "f0f342c6e18211416b9d78090b667f4dddac076b058e5aac6d7e1dbca47812ad",
+      "size": 5442
+    },
+    "context-audit/scripts/context_ablation.py": {
+      "sha256": "525b3ffe661fcb2b825505815e710c2e83ae025090e33d74224328f12eecbb12",
+      "size": 13468
+    },
+    "context-audit/scripts/guard_docs.py": {
+      "sha256": "b116197e19b4fe987bd720d5728ec327ef93a4a678de868a61da467929193b8a",
+      "size": 5633
+    },
+    "context-audit/scripts/inventory_docs.py": {
+      "sha256": "2bb48df0f470be5d814b9f3891a2ecf514cd63f7e1ecf57446fd4fd638840f21",
+      "size": 8371
+    },
+    "context-audit/templates/ablation-config.json": {
+      "sha256": "04ef197dfc26e399ae31bf6ea95f49dc65d36c78469b5a7a13806c9d88b02506",
+      "size": 512
+    },
+    "context-audit/templates/audit-report.md": {
+      "sha256": "907b7bd4ecdab38db81ff708f5c8688b74475a6c17edfd91755d42c5c3d5c7ef",
+      "size": 3048
     },
     "frontend-design/SKILL.md": {
       "sha256": "811291995b5916bcc2c0bad936f18d18bb7c58e805fdcfb14233702531429a6d",
