@@ -13,6 +13,7 @@ from v_mcp.catalog import Catalog, CatalogError, load_catalog
 EXPECTED_FILES = {
     "cli-design": 3,
     "code-review": 3,
+    "context-audit": 8,
     "frontend-design": 3,
     "hardmode": 90,
     "okf-open-knowledge-format": 7,
@@ -22,10 +23,10 @@ EXPECTED_FILES = {
 }
 
 
-def test_publishes_eight_skills_with_their_file_counts(catalog: Catalog) -> None:
+def test_publishes_nine_skills_with_their_file_counts(catalog: Catalog) -> None:
     assert {skill.name: len(skill.files) for skill in catalog.skills} == EXPECTED_FILES
-    assert sum(EXPECTED_FILES.values()) == 114
-    assert len(catalog.files()) == 114
+    assert sum(EXPECTED_FILES.values()) == 122
+    assert len(catalog.files()) == 122
 
 
 def test_entries_are_sorted_by_uri_and_include_the_manifest(catalog: Catalog) -> None:

@@ -13,6 +13,7 @@ SKILLS = Path(__file__).resolve().parent.parent / "src" / "v_mcp" / "skills"
 EXPECTED_NAMES = [
     "cli-design",
     "code-review",
+    "context-audit",
     "frontend-design",
     "hardmode",
     "okf-open-knowledge-format",

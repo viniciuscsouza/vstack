@@ -27,7 +27,7 @@ def run(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedPr
 def test_version_is_the_package_version() -> None:
     result = run("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == __version__ == "0.3.0"
+    assert result.stdout.strip() == __version__ == "0.4.0"
     assert result.stderr == ""
 
 

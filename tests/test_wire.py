@@ -23,6 +23,7 @@ from rpc import StdioServer
 EXPECTED = {
     "cli-design": 3,
     "code-review": 3,
+    "context-audit": 8,
     "frontend-design": 3,
     "hardmode": 90,
     "okf-open-knowledge-format": 7,
@@ -30,7 +31,7 @@ EXPECTED = {
     "setup": 2,
     "software-design": 3,
 }
-TOTAL = 114
+TOTAL = 122
 EXT_ID = "io.modelcontextprotocol/skills"
 
 
@@ -54,7 +55,7 @@ def modern():
 def test_initialize_reports_the_server_and_its_surfaces(legacy: StdioServer) -> None:
     result = legacy.initialize_result
     assert result["serverInfo"]["name"] == "v-mcp"
-    assert result["serverInfo"]["version"] == "0.3.0"
+    assert result["serverInfo"]["version"] == "0.4.0"
     assert result["protocolVersion"] == "2025-11-25"
     assert "tools" in result["capabilities"]
     assert "resources" in result["capabilities"]
@@ -85,7 +86,7 @@ def test_legacy_list_skills_matches_the_catalog(legacy: StdioServer) -> None:
     assert result["isError"] is not True
     catalog = json.loads(result["content"][0]["text"])
     assert {item["name"]: item["files"] for item in catalog} == EXPECTED
-    assert len(catalog) == 8
+    assert len(catalog) == 9
     for item in catalog:
         assert item["uri"] == f"skill://{item['name']}/SKILL.md"
 

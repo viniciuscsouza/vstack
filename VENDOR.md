@@ -47,6 +47,13 @@ uv run pytest
 - Alterações locais: a primeira versão do template nasceu do `AGENTS.md` usado para configurar um projeto consumidor; foi portabilizada (sem caminho absoluto de perfil) e passou a cercar o bloco gerenciado com `<!-- vstack:start -->` / `<!-- vstack:end -->`.
 - Contrato: a skill só edita o `AGENTS.md` do projeto, dentro dos marcadores. O teste do harness lê `skill://setup/templates/AGENTS.md` e exige os dois nomes de skill (`vstack:hardmode`, `vstack:okf-open-knowledge-format`).
 
+## context-audit
+
+- Origem: skill local deste repositório (Vinicius Costa), MIT.
+- Conteúdo: `SKILL.md`, `references/classification.md`, `references/ablation.md`, `templates/audit-report.md`, `templates/ablation-config.json`, `scripts/inventory_docs.py`, `scripts/guard_docs.py`, `scripts/context_ablation.py`.
+- Contrato: inventaria docs/regras, classifica em quatro grupos, aplica checks antes da poda, reduz o arquivo raiz a roteador e roda ablação A/B/C com juiz cego. Os scripts são stdlib e não são executados pelo servidor; o agente copia para o projeto, revisa e roda.
+- Alterações locais: primeira versão, escrita para o vstack. O script de ablação remove `.git`, exclui o próprio config e neutraliza o bundle do juiz; o guard bloqueia planos rastreados e orçamento de raiz.
+
 ## Módulos de protocolo
 
 `src/v_mcp/_vendor/shared_skills.py` e `server_skills.py` são cópias de `src/mcp/shared/skills.py` e `src/mcp/server/skills.py` do `modelcontextprotocol/python-sdk` no commit `77001c96f9507be0f4d009b83210a384a5e08bda`, licença MIT. Só a linha de import do módulo compartilhado difere; detalhes e motivo em `src/v_mcp/_vendor/ATTRIBUTION.md`.

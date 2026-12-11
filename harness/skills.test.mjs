@@ -9,6 +9,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 const EXPECTED = {
   "cli-design": 3,
   "code-review": 3,
+  "context-audit": 8,
   "frontend-design": 3,
   hardmode: 90,
   "okf-open-knowledge-format": 7,
@@ -16,7 +17,7 @@ const EXPECTED = {
   setup: 2,
   "software-design": 3,
 };
-const TOTAL_FILES = 114;
+const TOTAL_FILES = 122;
 const REPO = new URL("..", import.meta.url).pathname;
 
 /** How to start the server: `V_MCP_BIN` (a path) or `uv run v-mcp` from the repo. */
@@ -60,10 +61,10 @@ describe("official client, modern era (server/discover)", () => {
     assert.equal(skills.supported, true);
     assert.equal(skills.directoryRead, true);
     assert.equal(client.getServerVersion().name, "v-mcp");
-    assert.equal(client.getServerVersion().version, "0.3.0");
+    assert.equal(client.getServerVersion().version, "0.4.0");
   });
 
-  test("lists the eight skills with the published file counts", async () => {
+  test("lists the nine skills with the published file counts", async () => {
     const listed = await skills.list();
     const counts = Object.fromEntries(
       listed.skills.map((entry) => [entry.frontmatter.name, entry.resources.length]),
@@ -85,7 +86,7 @@ describe("official client, modern era (server/discover)", () => {
     }
   });
 
-  test("every one of the 114 files reads back verified", async () => {
+  test("every one of the 122 files reads back verified", async () => {
     const { skills: listed } = await skills.list();
     let checked = 0;
     for (const entry of listed) {
@@ -210,5 +211,5 @@ test("the installed console script reports its version", () => {
   const output = process.env.V_MCP_BIN
     ? execFileSync(process.env.V_MCP_BIN, ["--version"], { encoding: "utf8" })
     : execFileSync("uv", ["run", "--quiet", "v-mcp", "--version"], { cwd: REPO, encoding: "utf8" });
-  assert.equal(output.trim(), "0.3.0");
+  assert.equal(output.trim(), "0.4.0");
 });

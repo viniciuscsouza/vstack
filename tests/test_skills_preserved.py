@@ -15,7 +15,7 @@ from pathlib import Path
 
 from v_mcp.catalog import Catalog
 
-EXPECTED_FILES = 114
+EXPECTED_FILES = 122
 
 
 def test_the_manifest_covers_every_published_file(catalog: Catalog, golden: dict) -> None:
