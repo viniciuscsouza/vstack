@@ -1,6 +1,10 @@
 {
-  "file_count": 114,
+  "file_count": 117,
   "files": {
+    "auditoria-de-contexto/SKILL.md": {
+      "sha256": "c50421286faff6a6c2c948dbfec786e08a62e3d3d3c90e1f4344635425b14b18",
+      "size": 3261
+    },
     "cli-design/SKILL.md": {
       "sha256": "8c9d421e5fb8c6de7001efd36c77b57a5bff0c8391fe1c04cd82327bd35d89ab",
       "size": 8136
@@ -425,6 +429,14 @@
       "sha256": "ba838d21258b370c510974e170f9158777c402c550fca9e64f131856eded02cf",
       "size": 12707
     },
+    "plano-alinhado/SKILL.md": {
+      "sha256": "27abc9f71e4c167d2ebc25e1f3e71f51bdb549391ef7cb698d2958389985de28",
+      "size": 5032
+    },
+    "plano-alinhado/fallback-render.html": {
+      "sha256": "0bc7efecfab2f83e7fb293d9b160ac38251e0a6a537cfa3c7a9243341f580dcd",
+      "size": 5908
+    },
     "requirements/SKILL.md": {
       "sha256": "65a03578aaf95c4c69ff0ec6fc236759f139c65599adc44fc1de30d9e78f0534",
       "size": 7529
@@ -442,8 +454,8 @@
       "size": 5274
     },
     "setup/templates/AGENTS.md": {
-      "sha256": "714a18197d46db02709872f6135916de47b34c2101ac7841c1ba83f002abf71c",
-      "size": 4783
+      "sha256": "371ea55bda14e4324a01eb692eaebfe217e9675b4c7fbc6f1268db69a53c72ec",
+      "size": 5590
     },
     "software-design/SKILL.md": {
       "sha256": "f508a5cd60117c477e76585d710af10fbb92edfaa66c63a3e9de12cb5b0fca4c",
@@ -459,5 +471,5 @@
     }
   },
   "source_prefix": "src/v_mcp/skills",
-  "source_rev": "HEAD"
+  "source_rev": "9919a67a66a994f514b7c0b4765c2ca024fac5f6"
 }

@@ -11,7 +11,9 @@ published digest, which catches an edit that lands after startup.
 
 from __future__ import annotations
 
+import copy
 import hashlib
+import logging
 import os
 import re
 from collections.abc import Iterator, Mapping
@@ -22,18 +24,25 @@ from typing import Any
 
 from mcp_types import Resource
 
-from v_mcp._vendor.shared_skills import MAX_RESOURCES_PER_SKILL, MAX_TOTAL_SIZE, Skill, SkillResource
+from v_mcp._vendor.shared_skills import (
+    MAX_RESOURCES_PER_SKILL,
+    MAX_TOTAL_SIZE,
+    Skill,
+    SkillResource,
+)
 from v_mcp.frontmatter import FrontmatterError, parse_frontmatter
 from v_mcp.uri import MANIFEST, skill_uri
 
 __all__ = [
+    "DIRECTORY_MIME_TYPE",
     "Catalog",
     "CatalogError",
     "CatalogFile",
     "CatalogSkill",
-    "DIRECTORY_MIME_TYPE",
     "load_catalog",
 ]
+
+logger = logging.getLogger(__name__)
 
 DIRECTORY_MIME_TYPE = "inode/directory"
 
@@ -105,15 +114,22 @@ class Catalog:
     _files: Mapping[str, CatalogFile]
     _directories: Mapping[str, tuple[Resource, ...]]
     _by_name: Mapping[str, CatalogSkill]
+    _by_uri: Mapping[str, CatalogSkill]
 
     # -- lookups ---------------------------------------------------------
 
     def entries(self) -> list[Skill]:
-        """The wire entries for `skills/list`, sorted by URI."""
-        return [skill.entry for skill in self.skills]
+        """The wire entries for `skills/list`, sorted by URI (deep copies)."""
+        return [
+            skill.entry.model_copy(deep=True)
+            for skill in sorted(self.skills, key=lambda item: str(item.entry.uri))
+        ]
 
     def skill(self, name: str) -> CatalogSkill | None:
         return self._by_name.get(name)
+
+    def skill_by_uri(self, uri: str) -> CatalogSkill | None:
+        return self._by_uri.get(uri)
 
     def file(self, uri: str) -> CatalogFile | None:
         return self._files.get(uri)
@@ -127,50 +143,74 @@ class Catalog:
     # -- reads -----------------------------------------------------------
 
     def read_bytes(self, entry: CatalogFile) -> bytes:
-        """Read a published file, refusing a file that changed since startup."""
+        """Read a published file, refusing a file that changed since startup.
+
+        The file is hashed in 64 KiB blocks. The read stops as soon as the
+        total passes the published size, so a file replaced by a huge one is
+        refused without materializing it in memory.
+        """
         path = self.root / entry.skill / entry.path
         try:
             resolved = path.resolve(strict=True)
         except OSError as exc:
-            raise CatalogError(f"{entry.path} cannot be read: {exc}") from exc
+            raise CatalogError(f"{entry.path} cannot be read: {exc.strerror or exc}") from exc
 
         skill_root = (self.root / entry.skill).resolve()
         if not resolved.is_relative_to(skill_root):
-            raise CatalogError(f"{entry.path} resolves outside {skill_root}")
+            raise CatalogError(f"{entry.path} resolves outside its skill directory")
 
-        data = resolved.read_bytes()
-        digest = "sha256:" + hashlib.sha256(data).hexdigest()
-        if len(data) != entry.size or digest != entry.digest:
+        hasher = hashlib.sha256()
+        chunks: list[bytes] = []
+        total = 0
+        try:
+            with resolved.open("rb") as handle:
+                while True:
+                    chunk = handle.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > entry.size:
+                        break
+                    hasher.update(chunk)
+                    chunks.append(chunk)
+        except OSError as exc:
+            raise CatalogError(f"{entry.path} cannot be read: {exc.strerror or exc}") from exc
+
+        digest = "sha256:" + hasher.hexdigest()
+        if total != entry.size or digest != entry.digest:
+            now = f"now {total} bytes / {digest}" if total <= entry.size else f"now at least {total} bytes"
             raise CatalogError(
                 f"{entry.path} changed since the catalog was loaded "
-                f"(published {entry.size} bytes / {entry.digest}, now "
-                f"{len(data)} bytes / {digest}); restart the server"
+                f"(published {entry.size} bytes / {entry.digest}, {now}); restart the server"
             )
-        return data
+        return b"".join(chunks)
 
     def read(self, entry: CatalogFile) -> tuple[bytes, str | None]:
         """Read a published file once: `(bytes, text)`, `text` None when not UTF-8."""
         data = self.read_bytes(entry)
-        try:
-            return data, data.decode("utf-8")
-        except UnicodeDecodeError:
-            return data, None
-
-    def read_text(self, entry: CatalogFile) -> str | None:
-        """Read a published file as UTF-8 text, or `None` when it is binary."""
-        return self.read(entry)[1]
+        return data, _decode(data)
 
 
 def load_catalog(root: Path) -> Catalog:
     """Build the catalog for every `<name>/SKILL.md` under `root`."""
     root = Path(root)
-    if not root.is_dir():
+    if not root.exists():
         raise CatalogError(f"skills directory not found: {root}")
+    if not root.is_dir():
+        raise CatalogError(f"skills directory is not a directory: {root}")
 
-    skill_dirs = sorted(
-        (Path(entry.path) for entry in os.scandir(root) if entry.is_dir(follow_symlinks=False)),
-        key=lambda path: path.name,
-    )
+    try:
+        root_entries = sorted(os.scandir(root), key=lambda entry: entry.name)
+    except OSError as exc:
+        raise CatalogError(f"cannot list skills directory {root}: {exc.strerror or exc}") from exc
+
+    skill_dirs: list[Path] = []
+    for scanned in root_entries:
+        if scanned.is_symlink() and scanned.is_dir():
+            logger.warning("skipping symlinked skill directory %s", scanned.name)
+            continue
+        if scanned.is_dir(follow_symlinks=False):
+            skill_dirs.append(Path(scanned.path))
 
     skills: list[CatalogSkill] = []
     files: dict[str, CatalogFile] = {}
@@ -180,8 +220,12 @@ def load_catalog(root: Path) -> Catalog:
         if skill_dir.name.startswith("."):
             continue
         if not (skill_dir / MANIFEST).is_file():
+            logger.warning("skipping %s: no %s inside", skill_dir.name, MANIFEST)
             continue
-        skill = _load_skill(root, skill_dir)
+        try:
+            skill = _load_skill(root, skill_dir)
+        except RecursionError as exc:
+            raise CatalogError(f"{skill_dir}: skill is nested too deeply") from exc
         skills.append(skill)
         for entry in skill.files:
             if entry.uri in files:  # pragma: no cover - impossible with distinct roots
@@ -192,21 +236,47 @@ def load_catalog(root: Path) -> Catalog:
     if not skills:
         raise CatalogError(f"no skills found under {root} (a skill is a folder holding {MANIFEST})")
 
+    logger.info(
+        "loaded catalog from %s: %d skills, %d files, %d bytes",
+        root,
+        len(skills),
+        len(files),
+        sum(entry.size for entry in files.values()),
+    )
     return Catalog(
         root=root,
         skills=tuple(skills),
         _files=MappingProxyType(files),
         _directories=MappingProxyType(directories),
         _by_name=MappingProxyType({skill.name: skill for skill in skills}),
+        _by_uri=MappingProxyType({skill.uri: skill for skill in skills}),
     )
 
 
 def _load_skill(root: Path, directory: Path) -> CatalogSkill:
     name = directory.name
     if not _NAME_RE.fullmatch(name):
-        raise CatalogError(f"{directory}: skill folder name must be 1-64 lowercase letters, digits or hyphens")
+        raise CatalogError(f"{directory}: skill folder name must be lowercase letters, digits or hyphens")
 
     manifest = directory / MANIFEST
+    if manifest.is_symlink():
+        raise CatalogError(f"{manifest}: {MANIFEST} is a symlink; publish the file itself")
+
+    # Size and count limits come from stat() before any file is read,
+    # the manifest included, so an oversized skill is refused unread.
+    paths = list(_walk(directory))
+    if len(paths) > MAX_RESOURCES_PER_SKILL:
+        raise CatalogError(f"{directory}: {len(paths)} files exceeds the {MAX_RESOURCES_PER_SKILL}-file limit")
+
+    total = 0
+    for path in paths:
+        try:
+            total += path.stat().st_size
+        except OSError as exc:
+            raise CatalogError(f"{path}: cannot be read: {exc.strerror or exc}") from exc
+    if total > MAX_TOTAL_SIZE:
+        raise CatalogError(f"{directory}: {total} bytes exceeds the {MAX_TOTAL_SIZE}-byte limit")
+
     try:
         text = manifest.read_text(encoding="utf-8")
         frontmatter = parse_frontmatter(text)
@@ -223,9 +293,12 @@ def _load_skill(root: Path, directory: Path) -> CatalogSkill:
         raise CatalogError(f"{manifest}: frontmatter needs a non-empty description")
 
     entries: list[CatalogFile] = []
-    for path in _walk(directory):
+    for path in paths:
         relative = path.relative_to(directory).as_posix()
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise CatalogError(f"{path}: cannot be read: {exc.strerror or exc}") from exc
         entries.append(
             CatalogFile(
                 skill=name,
@@ -239,11 +312,6 @@ def _load_skill(root: Path, directory: Path) -> CatalogSkill:
         )
 
     entries.sort(key=lambda entry: entry.uri)
-    if len(entries) > MAX_RESOURCES_PER_SKILL:
-        raise CatalogError(f"{directory}: {len(entries)} files exceeds the {MAX_RESOURCES_PER_SKILL}-file limit")
-    total = sum(entry.size for entry in entries)
-    if total > MAX_TOTAL_SIZE:
-        raise CatalogError(f"{directory}: {total} bytes exceeds the {MAX_TOTAL_SIZE}-byte limit")
 
     manifest_uri = skill_uri(name, MANIFEST)
     try:
@@ -259,22 +327,31 @@ def _load_skill(root: Path, directory: Path) -> CatalogSkill:
         name=name,
         root=directory,
         uri=manifest_uri,
-        frontmatter=entry.frontmatter,
+        frontmatter=MappingProxyType(copy.deepcopy(dict(entry.frontmatter))),
         files=tuple(entries),
         entry=entry,
     )
 
 
 def _walk(directory: Path) -> Iterator[Path]:
-    """Yield every regular file under `directory`, skipping dot names and symlinks."""
-    for entry in sorted(os.scandir(directory), key=lambda item: item.name):
-        if entry.name.startswith("."):
+    """Yield regular files under `directory`, skipping dot names, symlinks and bytecode.
+
+    `__pycache__` and `.pyc` files are skipped because an installed wheel
+    compiled with `--compile-bytecode` would otherwise publish them as skill
+    resources that the golden manifest never counted.
+    """
+    try:
+        scanned = sorted(os.scandir(directory), key=lambda item: item.name)
+    except OSError as exc:
+        raise CatalogError(f"{directory}: cannot list directory: {exc.strerror or exc}") from exc
+    for entry in scanned:
+        if entry.name.startswith(".") or entry.name == "__pycache__":
             continue
         if entry.is_symlink():
             continue
         if entry.is_dir(follow_symlinks=False):
             yield from _walk(Path(entry.path))
-        elif entry.is_file(follow_symlinks=False):
+        elif entry.is_file(follow_symlinks=False) and not entry.name.endswith(".pyc"):
             yield Path(entry.path)
 
 

@@ -7,11 +7,12 @@ on the pipe, including that nothing but JSON-RPC ever reaches stdout.
 from __future__ import annotations
 
 import json
+import select
 import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 MODERN = "2026-07-28"
 _META_KEY = "io.modelcontextprotocol/protocolVersion"
@@ -62,6 +63,9 @@ class StdioServer:
 
     def _read(self) -> dict[str, Any]:
         assert self.process.stdout is not None
+        ready, _, _ = select.select([self.process.stdout.fileno()], [], [], 15)
+        if not ready:
+            raise AssertionError("server did not answer within 15s; the suite would hang forever")
         line = self.process.stdout.readline()
         if not line:
             raise AssertionError(f"server closed stdout; stderr:\n{self.stderr()}")
@@ -131,7 +135,7 @@ class StdioServer:
             self.process.kill()
             raise
 
-    def __enter__(self) -> StdioServer:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:

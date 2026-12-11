@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - name: Sync the frozen environment
+        run: uv sync --frozen --python ${{ matrix.python-version }}
+      - name: The lockfile matches the manifest
+        run: uv lock --check
+      - name: Lint (own code only, vendored trees excluded in pyproject)
+        run: uv run ruff check src/v_mcp tests scripts
+      - name: Typecheck (own code only, vendored trees excluded in pyproject)
+        run: uv run mypy src/v_mcp tests scripts
+      - name: Test
+        run: uv run pytest
+      - name: Validate the vendored hardmode skill
+        run: bash src/v_mcp/skills/hardmode/scripts/validate-hardmode.sh
+      - name: Validate the OKF bundle
+        run: bash .agents/skills/okf-open-knowledge-format/scripts/validate.sh docs
+      - name: Build and inspect the wheel
+        run: |
+          uv build
+          uv run python scripts/inspect_wheel.py dist/v_mcp-*.whl
+
+  vendored-tests:
+    name: vendored watch_pr tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - name: Sync the frozen environment
+        run: uv sync --frozen --python 3.12
+      - name: Run the tests that ship inside the hardmode skill as data
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: uv run pytest -p no:cacheprovider src/v_mcp/skills/hardmode/scripts/watch_pr/tests/test_watch_pr.py
+
+  harness:
+    name: official TS client against the installed wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+      - uses: astral-sh/setup-uv@v3
+      - name: Sync and build
+        run: |
+          uv sync --frozen --python 3.12
+          uv build
+      - name: Install the wheel in a clean venv
+        run: |
+          uv venv /tmp/wheel-venv --python 3.12
+          uv pip install --python /tmp/wheel-venv/bin/python dist/v_mcp-*.whl
+      - name: Test the official client against the installed binary
+        working-directory: harness
+        env:
+          V_MCP_BIN: /tmp/wheel-venv/bin/v-mcp
+        run: |
+          npm ci
+          npm test

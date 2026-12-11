@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -22,7 +23,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.shared.exceptions import MCPError
 from mcp_types import ToolAnnotations
-from mcp_types.jsonrpc import INVALID_PARAMS
+from mcp_types.jsonrpc import INTERNAL_ERROR, INVALID_PARAMS
 
 from v_mcp import __version__
 from v_mcp._vendor.server_skills import Skills
@@ -35,7 +36,9 @@ from v_mcp._vendor.shared_skills import (
     ReadDirectoryParams,
     ReadDirectoryResult,
 )
-from v_mcp.catalog import Catalog, CatalogFile, CatalogSkill, load_catalog
+from v_mcp.catalog import Catalog, CatalogError, CatalogFile, CatalogSkill, load_catalog
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["INSTRUCTIONS", "build_server", "default_skills_dir", "resolve_skills_dir"]
 
@@ -44,14 +47,6 @@ Este servidor publica as skills do framework de engenharia vstack.
 
 Descubra as skills com `skills/list` e leia cada arquivo com `resources/read`.
 `resources/directory/read` lista o conteúdo de uma pasta de skill.
-Carregue `hardmode` antes de qualquer tarefa de engenharia: ela é o motor de
-processo. `requirements` transforma pedido vago em spec verificável antes do
-código. `software-design` registra decisão de arquitetura e ADR.
-`frontend-design` e `cli-design` cobrem a superfície de UI e de linha de
-comando. `code-review` revisa o diff antes do merge.
-`okf-open-knowledge-format` estrutura a wiki do projeto em OKF.
-`setup` cria ou atualiza o `AGENTS.md` do projeto sem perder as regras locais.
-
 Em clientes que só expõem ferramentas, use `list_skills`, `read_skill` e
 `read_skill_file` como fallback equivalente. Leia o `SKILL.md` inteiro antes de
 seguir uma skill e trate os arquivos auxiliares como parte dela: os caminhos
@@ -59,6 +54,29 @@ relativos no texto resolvem contra a raiz da skill.
 
 Nada aqui é executado no servidor. Scripts publicados por uma skill são
 referência: copie para o projeto, revise e rode no ambiente do projeto."""
+
+_SKILL_NOTES = {
+    "hardmode": "Carregue `hardmode` antes de qualquer tarefa de engenharia: ela é o motor de processo.",
+    "requirements": "`requirements` transforma pedido vago em spec verificável antes do código.",
+    "software-design": "`software-design` registra decisão de arquitetura e ADR.",
+    "frontend-design": "`frontend-design` cobre a superfície de UI.",
+    "cli-design": "`cli-design` cobre a superfície de linha de comando.",
+    "code-review": "`code-review` revisa o diff antes do merge.",
+    "okf-open-knowledge-format": "`okf-open-knowledge-format` estrutura a wiki do projeto em OKF.",
+    "setup": "`setup` cria ou atualiza o `AGENTS.md` do projeto sem perder as regras locais.",
+    "auditoria-de-contexto": "`auditoria-de-contexto` audita texto voltado a agentes e poda o que a ablação não aprova.",
+    "plano-alinhado": "`plano-alinhado` alinha o plano em propostas numeradas antes de codar, quando o usuário pede um lplan.",
+}
+
+
+def _instructions(catalog: Catalog) -> str:
+    """Server instructions with the inventory taken from the loaded catalog."""
+    notes = [_SKILL_NOTES[skill.name] for skill in catalog.skills if skill.name in _SKILL_NOTES]
+    inventory = ", ".join(f"`{skill.name}`" for skill in catalog.skills)
+    parts = [INSTRUCTIONS, "", f"Skills publicadas neste servidor: {inventory}."]
+    if notes:
+        parts.append(" ".join(notes))
+    return "\n".join(parts)
 
 
 def default_skills_dir() -> Path:
@@ -85,7 +103,11 @@ async def _advertise_legacy_extensions(ctx: Any, call_next: Any) -> Any:
     if ctx.method == "initialize" and isinstance(result, dict):
         capabilities = result.get("capabilities")
         if isinstance(capabilities, dict):
-            capabilities.setdefault("extensions", {})[EXTENSION_ID] = {"directoryRead": True}
+            extensions = capabilities.get("extensions")
+            if not isinstance(extensions, dict):
+                extensions = {}
+                capabilities["extensions"] = extensions
+            extensions[EXTENSION_ID] = {"directoryRead": True}
     return result
 
 
@@ -97,7 +119,7 @@ def build_server(skills_dir: Path | None = None, *, version: str = __version__) 
         "v-mcp",
         title="vstack",
         version=version,
-        instructions=INSTRUCTIONS,
+        instructions=_instructions(catalog),
         middleware=[_advertise_legacy_extensions],
         extensions=[
             Skills(
@@ -117,7 +139,7 @@ def build_server(skills_dir: Path | None = None, *, version: str = __version__) 
     )
     def read_skill_resource(path: str) -> str | bytes:
         entry = _resource_file(catalog, "skill://" + path)
-        data, text = catalog.read(entry)
+        data, text = _read_for_resource(catalog, entry)
         return text if text is not None else data
 
     @mcp.tool(
@@ -159,7 +181,7 @@ def build_server(skills_dir: Path | None = None, *, version: str = __version__) 
         skill = catalog.skill(name)
         if skill is None:
             raise ToolError(f"skill não publicada por este servidor: {name!r}")
-        data, text = catalog.read(_manifest(skill))
+        data, text = _read_for_tool(catalog, _manifest(skill))
         return _json(
             {
                 "name": skill.name,
@@ -185,7 +207,7 @@ def build_server(skills_dir: Path | None = None, *, version: str = __version__) 
     )
     def read_skill_file(uri: str) -> str:
         entry = _tool_file(catalog, uri)
-        data, text = catalog.read(entry)
+        data, text = _read_for_tool(catalog, entry)
         payload: dict[str, Any] = {"uri": entry.uri, "skill": entry.skill, "mimeType": entry.mime_type}
         if text is None:
             payload["encoding"] = "base64"
@@ -210,8 +232,8 @@ def _list_skills(catalog: Catalog) -> Callable[..., Awaitable[ListSkillsResult]]
 
 def _get_skill(catalog: Catalog) -> Callable[..., Awaitable[GetSkillResult]]:
     async def handler(ctx: Any, params: GetSkillParams) -> GetSkillResult:
-        skill = catalog.skill(_skill_name_from_uri(params.uri))
-        if skill is None or skill.uri != params.uri:
+        skill = catalog.skill_by_uri(params.uri)
+        if skill is None:
             raise MCPError(code=INVALID_PARAMS, message=f"nenhuma skill publicada em {params.uri}")
         return GetSkillResult(skill=skill.entry)
 
@@ -232,12 +254,22 @@ def _read_directory(catalog: Catalog) -> Callable[..., Awaitable[ReadDirectoryRe
 # -- helpers --------------------------------------------------------------
 
 
-def _skill_name_from_uri(uri: str) -> str:
-    """The skill name encoded in a `skill://<name>/SKILL.md` URI."""
-    suffix = "/SKILL.md"
-    if not uri.startswith("skill://") or not uri.endswith(suffix):
-        return ""
-    return uri[len("skill://") : -len(suffix)]
+def _read_for_tool(catalog: Catalog, entry: CatalogFile) -> tuple[bytes, str | None]:
+    """Read a file for a fallback tool, surfacing catalog failures as tool errors."""
+    try:
+        return catalog.read(entry)
+    except CatalogError as exc:
+        logger.error("refusing to serve %s: %s", entry.uri, exc)
+        raise ToolError(str(exc)) from exc
+
+
+def _read_for_resource(catalog: Catalog, entry: CatalogFile) -> tuple[bytes, str | None]:
+    """Read a file for `resources/read`, surfacing catalog failures as MCP errors."""
+    try:
+        return catalog.read(entry)
+    except CatalogError as exc:
+        logger.error("refusing to serve %s: %s", entry.uri, exc)
+        raise MCPError(code=INTERNAL_ERROR, message=str(exc)) from exc
 
 
 def _manifest(skill: CatalogSkill) -> CatalogFile:
