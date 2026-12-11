@@ -10,7 +10,8 @@ Usage:
 
 from __future__ import annotations
 
-import sys
+import argparse
+import subprocess
 from pathlib import Path
 
 REV = "77001c96f9507be0f4d009b83210a384a5e08bda"
@@ -23,7 +24,7 @@ HEADER = """# Vendored from modelcontextprotocol/python-sdk @ {rev}
 # {edits}
 """
 
-# (source path in the SDK, destination name, extra edits)
+# (source path in the SDK, destination name, edits, note about the edits)
 MODULES = [
     (
         "src/mcp/shared/skills.py",
@@ -45,11 +46,28 @@ MODULES = [
 ]
 
 
+def _checkout_head(checkout: Path) -> str:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(checkout), "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"{checkout}: cannot read git revision ({exc})") from exc
+    return out.strip()
+
+
 def main() -> None:
-    checkout = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    if checkout is None:
-        print("usage: vendor_skills_modules.py <path-to-python-sdk-checkout>", file=sys.stderr)
-        raise SystemExit(2)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", type=Path, help="path to a checkout of modelcontextprotocol/python-sdk")
+    args = parser.parse_args()
+    checkout = args.checkout
+
+    head = _checkout_head(checkout)
+    if head != REV:
+        raise SystemExit(f"{checkout}: HEAD is {head}, expected the pinned revision {REV}; refusing to vendor")
 
     OUT.mkdir(parents=True, exist_ok=True)
     for source, name, edits, note in MODULES:
@@ -59,7 +77,9 @@ def main() -> None:
                 raise SystemExit(f"{source}: expected to find {old!r}")
             text = text.replace(old, new, 1)
         header = HEADER.format(rev=REV, source=source, edits=note)
-        (OUT / name).write_text(f"{header}\n{text}", encoding="utf-8")
+        tmp = OUT / (name + ".tmp")
+        tmp.write_text(f"{header}\n{text}", encoding="utf-8")
+        tmp.replace(OUT / name)
         print(f"vendored {source} -> {OUT / name}")
 
 

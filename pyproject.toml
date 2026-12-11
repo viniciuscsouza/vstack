@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,7 +7,7 @@ name = "v-mcp"
 description = "Servidor MCP local (stdio) que publica o framework de engenharia vstack como skills"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 authors = [{ name = "Vinicius Costa" }]
 keywords = ["mcp", "model-context-protocol", "skills", "agent-skills", "stdio"]
 classifiers = [
@@ -35,7 +35,10 @@ Repository = "https://github.com/viniciuscsouza/vstack"
 
 [dependency-groups]
 dev = [
-  "pytest>=8.3",
+  "mypy>=2.4.1",
+  "pytest>=8.3,<10",
+  "ruff>=0.17.7",
+  "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.hatch.version]
@@ -60,8 +63,21 @@ include = [
   "/LICENSE",
   "/LICENSES",
   "/AGENTS.md",
+  "/uv.lock",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+markers = [
+  "wire: end-to-end tests against the real process over stdio",
+  "slow: slower than a unit test (subprocess, network of processes)",
+]
+
+[tool.ruff]
+line-length = 88
+extend-exclude = ["src/v_mcp/_vendor", "src/v_mcp/skills"]
+
+[tool.mypy]
+exclude = ["src/v_mcp/_vendor/.*", "src/v_mcp/skills/.*"]
+warn_unused_ignores = true
